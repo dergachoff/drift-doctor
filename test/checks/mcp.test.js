@@ -104,7 +104,7 @@ test("remote servers and disabled servers are skipped; url without type is inval
 		".mcp.json": JSON.stringify({
 			mcpServers: {
 				remote: { type: "http", url: "https://example.com/mcp" },
-				mistake: { url: "https://example.com/mcp" },
+				"mis/take": { url: "https://example.com/mcp" },
 			},
 		}),
 		"opencode.json": JSON.stringify({
@@ -116,7 +116,8 @@ test("remote servers and disabled servers are skipped; url without type is inval
 	const findings = run(cwd);
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "invalid-entry");
-	assert.equal(findings[0].server, "mistake");
+	assert.equal(findings[0].server, "mis/take");
+	assert.equal(findings[0].evidence[0].pointer, "/mcpServers/mis~1take");
 });
 
 test("clean configs produce no findings", () => {

@@ -15,20 +15,22 @@ duplicated. Never writes to the user's setup.
 npx -y drift-doctor
 ```
 
-JSON report on stdout. Exit codes: `0` = no findings, `1` = findings,
-`2` = error (report the stderr message to the user, do not retry in a
-loop). Use `--pretty` only when a human reads the output directly;
-parse the JSON otherwise.
+JSON report on stdout. Exit codes: `0` = no confirmed errors, `1` =
+confirmed errors, `2` = tool error (report the stderr message to the user,
+do not retry in a loop). Advisory warnings still appear in the report. Use
+`--pretty` only when a human reads the output directly; parse the JSON
+otherwise.
 
 ## Acting on the report
 
 - `loadPaths[]` — what each CLI would load per scope (`loads` +
   `reason`). Present this as ground truth when the user asks "what does
   my agent read".
-- `findings[]` — each has `check`, `kind`, `message`, `suggestedFix`,
-  plus check-specific evidence (`path`, `cli`, `server`, `event`,
-  `hops`, `definitions`, `source`, `verified`). The schema versions
-  with the report's `version` field.
+- `findings[]` — each has `check`, `kind`, `severity`, `confidence`,
+  `evidence`, `message`, and `suggestedFix`, plus check-specific context
+  (`path`, `cli`, `server`, `event`, `hops`, `definitions`, `source`,
+  `verified`). Evidence entries carry a file path and, for JSON, an RFC 6901
+  pointer. The schema versions with the report's `version` field.
 - Apply fixes through your own tools, one finding at a time, after
   showing the user the finding and its `suggestedFix`. Do not batch-
   apply silently: several kinds (shadowing, drifted MCP servers) have a

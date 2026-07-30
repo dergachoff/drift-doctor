@@ -24,7 +24,7 @@ usage: drift-doctor [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.
-JSON report goes to stdout. Exit codes: 0 = no drift, 1 = findings, 2 = error.
+JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed errors, 2 = command error.
 
   --pretty    human-readable output instead of JSON
   --help      show this text
@@ -60,7 +60,12 @@ function main() {
 				: JSON.stringify(report, null, 2)
 		}\n`,
 	);
-	return report.findings.length === 0 ? 0 : 1;
+	return report.findings.some(
+		(finding) =>
+			finding.severity === "error" && finding.confidence === "confirmed",
+	)
+		? 1
+		: 0;
 }
 
 try {

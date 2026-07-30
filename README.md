@@ -25,7 +25,8 @@ npx drift-doctor
 
 JSON report goes to stdout. `--pretty` prints for humans instead.
 
-Exit codes: `0` = no findings, `1` = findings, `2` = error. Usable in CI.
+Exit codes: `0` = no confirmed errors, `1` = confirmed errors, `2` =
+tool error. Advisory warnings are reported without failing CI.
 
 ## Checks
 
@@ -59,14 +60,16 @@ JSON is the primary interface, built for agents to parse:
   ],
   "findings": [
     { "check": "shadowing", "kind": "shadowed", "path": "...",
+      "severity": "warning", "confidence": "confirmed",
+      "evidence": [{ "path": "..." }],
       "message": "...", "suggestedFix": "..." }
   ]
 }
 ```
 
-Every finding carries a `suggestedFix`; the tool is read-only forever,
-so an agent applies fixes through its own tools. The schema versions
-with the package version.
+Every finding carries severity, confidence, precise evidence, and a
+`suggestedFix`; the tool is read-only forever, so an agent applies fixes
+through its own tools. The schema versions with the package version.
 
 ## Supported CLIs
 

@@ -61,6 +61,23 @@ test("findings: exit 1 and findings in the report", () => {
 	assert.ok(report.findings.length > 0);
 });
 
+test("warning-only drift is reported without failing the command", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "shared rules",
+		"CLAUDE.md": "claude-only rules",
+	});
+	const result = runBin(cwd);
+	assert.equal(result.status, 0);
+	const report = JSON.parse(result.stdout);
+	assert.equal(report.findings.length, 1);
+	assert.equal(report.findings[0].severity, "warning");
+
+	const pretty = runBin(cwd, ["--pretty"]);
+	assert.equal(pretty.status, 0);
+	assert.match(pretty.stdout, /! 1 advisory finding/);
+	assert.match(pretty.stdout, /warning · confirmed · shadowing/);
+});
+
 test("--pretty renders text instead of JSON", () => {
 	const cwd = makeTree({ "opencode.json": "{ not json" });
 	const result = runBin(cwd, ["--pretty"]);

@@ -57,6 +57,10 @@ test("report carries version, cwd, coverage, load paths, and well-formed finding
 	for (const finding of report.findings) {
 		assert.equal(typeof finding.check, "string");
 		assert.equal(typeof finding.kind, "string");
+		assert.ok(["error", "warning"].includes(finding.severity));
+		assert.ok(["confirmed", "inferred"].includes(finding.confidence));
+		assert.ok(finding.evidence.length > 0);
+		assert.ok(finding.evidence.every((item) => item.path));
 		assert.equal(typeof finding.message, "string");
 		assert.equal(typeof finding.suggestedFix, "string");
 	}
@@ -73,7 +77,7 @@ test("pretty format renders verdict, symptoms, and load paths", () => {
 	const out = formatPretty(run(cwd));
 	assert.match(out, /✗ 1 finding — you're sideways/);
 	assert.match(out, /symptoms/);
-	assert.match(out, /✗ mcp {2}/);
+	assert.match(out, /✗ error · confirmed · mcp {2}/);
 	assert.match(out, /fix: /);
 	assert.match(out, /coverage/);
 	assert.match(out, /2 of 2 detected CLIs checked/);

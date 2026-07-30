@@ -65,6 +65,7 @@ test("removed event key is flagged with its issue URL", () => {
 	assert.equal(findings[0].kind, "removed-key");
 	assert.equal(findings[0].event, "PreMessageSend");
 	assert.match(findings[0].message, /claude-code\/issues\/45688/);
+	assert.equal(findings[0].evidence[0].pointer, "/hooks/PreMessageSend");
 });
 
 test("unknown event is flagged with the docs URL", () => {
@@ -142,6 +143,12 @@ test("missing program path and missing path argument are flagged", () => {
 	const findings = run(cwd);
 	const missing = findings.filter((f) => f.kind === "missing-script");
 	assert.equal(missing.length, 2);
+	assert.ok(
+		missing.every(
+			(finding) =>
+				finding.evidence[0].pointer === "/hooks/PreToolUse/0/hooks/0/command",
+		),
+	);
 });
 
 test("redirect targets and variable tokens are not flagged", () => {

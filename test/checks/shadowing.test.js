@@ -23,7 +23,7 @@ test("flags a project file masked by a higher-precedence file with different con
 	assert.equal(finding.path, join(dir, "CLAUDE.md"));
 	assert.equal(finding.shadowedBy, join(dir, "AGENTS.md"));
 	assert.ok(finding.message.includes("CLAUDE.md"));
-	assert.ok(finding.suggestedFix.length > 0);
+	assert.match(finding.suggestedFix, /keep CLAUDE\.md.*Claude Code.*loads it/i);
 	assert.match(finding.source, /^https/);
 	assert.match(finding.verified, /^\d{4}-\d{2}-\d{2}$/);
 });
