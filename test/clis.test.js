@@ -53,6 +53,13 @@ test("cli data table is well-formed", () => {
 			for (const filename of rule.filenames) {
 				assert.ok(filename, `${label}: empty filename`);
 			}
+			if (rule.coLoad !== undefined) {
+				assert.equal(
+					typeof rule.coLoad,
+					"boolean",
+					`${label}: coLoad must be boolean`,
+				);
+			}
 			if (rule.scope === "user") {
 				assert.ok(rule.baseDir, `${label}: user scope needs baseDir`);
 				assert.equal(

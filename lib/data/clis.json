@@ -33,6 +33,7 @@
 			{
 				"scope": "project",
 				"filenames": ["CLAUDE.md", "CLAUDE.local.md"],
+				"coLoad": true,
 				"walkUp": { "limit": "fs-root", "mode": "concatenate" },
 				"notes": "Both files load per directory, CLAUDE.local.md appended after CLAUDE.md; ./.claude/CLAUDE.md is also a supported project location. Claude Code reads CLAUDE.md, not AGENTS.md."
 			},
