@@ -112,6 +112,8 @@ test("user fallback is masked when the primary global file exists", () => {
 	const opencodeUsers = resolutions.filter(
 		(r) => r.cli === "opencode" && r.scope === "user",
 	);
+	// rules at the same cli+scope merge into one resolution entry
+	assert.equal(opencodeUsers.length, 1);
 	const primary = opencodeUsers
 		.flatMap((r) => r.files)
 		.find((f) => f.path.endsWith("AGENTS.md"));

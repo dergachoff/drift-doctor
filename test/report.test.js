@@ -62,3 +62,13 @@ test("pretty format says when there are no findings", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	assert.match(formatPretty(run(cwd)), /FINDINGS: none/);
 });
+
+test("pretty collapses homeDir paths to ~ and never repeats the state word", () => {
+	const homeDir = makeTree({ ".claude/CLAUDE.md": "rules" });
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const report = runReport({ cwd, homeDir, pathEnv: EMPTY_PATH });
+	const out = formatPretty(report, homeDir);
+	assert.match(out, /~\/\.claude\/CLAUDE\.md/);
+	assert.ok(!out.includes(`${homeDir}/`));
+	assert.ok(!out.includes("— loads"));
+});

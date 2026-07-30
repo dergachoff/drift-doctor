@@ -28,9 +28,10 @@ function main() {
 			return 2;
 		}
 	}
-	const report = runReport({ cwd: process.cwd(), homeDir: homedir() });
+	const home = homedir();
+	const report = runReport({ cwd: process.cwd(), homeDir: home });
 	process.stdout.write(
-		`${pretty ? formatPretty(report) : JSON.stringify(report, null, 2)}\n`,
+		`${pretty ? formatPretty(report, home) : JSON.stringify(report, null, 2)}\n`,
 	);
 	return report.findings.length === 0 ? 0 : 1;
 }
