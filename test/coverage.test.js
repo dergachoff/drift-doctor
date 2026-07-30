@@ -76,6 +76,20 @@ test("an installed version outside the verified version is not checked", () => {
 	assert.deepEqual(cursor?.unsupportedSurfaces, []);
 });
 
+test("a known historical adapter version keeps its verified surfaces", () => {
+	const pathEnv = makeTree({ "cursor-agent": "" });
+	const coverage = resolveCoverage({
+		clis: loadClis(),
+		pathEnv,
+		runVersion: () => "2025.09.18-7ae6800",
+	});
+	const cursor = coverage.clis.find((cli) => cli.id === "cursor");
+
+	assert.equal(cursor?.status, "checked");
+	assert.deepEqual(cursor?.checkedSurfaces, ["rules-root-files", "mcp"]);
+	assert.deepEqual(cursor?.unsupportedSurfaces, ["hooks", "skills"]);
+});
+
 test("a failed version command leaves installed CLI coverage unknown", () => {
 	const pathEnv = makeTree({ claude: "" });
 	const coverage = resolveCoverage({

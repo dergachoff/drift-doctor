@@ -188,6 +188,45 @@ test("old Cursor reports unsupported configured surfaces", () => {
 	assert.match(out, /rules-root-files, mcp checked; hooks, skills unsupported/);
 });
 
+test("current Cursor checks hooks and standard skill roots", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+		".cursor/hooks.json": JSON.stringify({
+			version: 1,
+			hooks: {
+				sessionStart: [{ command: "node .cursor/hooks/start.js" }],
+			},
+		}),
+		".cursor/hooks/start.js": "",
+		".agents/skills/review/SKILL.md":
+			"---\nname: review\ndescription: Review a change.\n---\n",
+	});
+	const cursorPath = makeTree({ "cursor-agent": "", node: "" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: cursorPath,
+		runVersion: () => "2026.07.23-e383d2b",
+		env: {},
+	});
+	const cursor = report.coverage.clis.find((cli) => cli.id === "cursor");
+
+	assert.deepEqual(cursor?.checkedSurfaces, [
+		"rules-root-files",
+		"mcp",
+		"hooks-json",
+		"skills-local",
+	]);
+	assert.deepEqual(
+		report.skills
+			.filter((skill) => skill.cli === "cursor")
+			.map(({ name }) => name),
+		["review"],
+	);
+	assert.deepEqual(report.findings, []);
+});
+
 test("target bootstrap turns verified Cursor state into an ordered setup plan", () => {
 	const cwd = makeTree({
 		".git/HEAD": "ref: refs/heads/main",

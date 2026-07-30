@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadClis } from "../lib/data/clis.js";
+import { loadClis, resolveCliVersion } from "../lib/data/clis.js";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\//;
@@ -72,6 +72,19 @@ test("cli data table is well-formed", () => {
 			cli.detect.verifiedVersion,
 			`${cli.id}: verified version required`,
 		);
+		const versions = new Set([cli.detect.verifiedVersion]);
+		for (const variant of cli.variants ?? []) {
+			assert.ok(variant.version, `${cli.id}: variant version required`);
+			assert.ok(!versions.has(variant.version), `${cli.id}: duplicate version`);
+			versions.add(variant.version);
+			assert.ok(
+				resolveCliVersion(cli, variant.version),
+				`${cli.id}: variant must resolve`,
+			);
+			assert.match(variant.verified, DATE_RE);
+			assert.ok(variant.sources.length > 0, `${cli.id}: variant sources`);
+			for (const source of variant.sources) assert.match(source, URL_RE);
+		}
 		assert.ok(Array.isArray(cli.rules), `${cli.id}: rules must be an array`);
 		for (const loc of cli.mcp ?? []) {
 			const label = `${cli.id} mcp ${loc.scope}`;
@@ -106,7 +119,10 @@ test("cli data table is well-formed", () => {
 		}
 		if (cli.hooks !== undefined) {
 			const label = `${cli.id} hooks`;
-			assert.equal(cli.hooks.shape, "event-matchers", `${label}: bad shape`);
+			assert.ok(
+				cli.hooks.shape === "event-matchers" || cli.hooks.shape === "commands",
+				`${label}: bad shape`,
+			);
 			assert.ok(
 				cli.hooks.surface === undefined ||
 					cli.hooks.surface === "hooks" ||
@@ -129,6 +145,10 @@ test("cli data table is well-formed", () => {
 				);
 				assert.ok(loc.path, `${label}: path required`);
 				assert.ok(loc.hooksKey, `${label}: hooksKey required`);
+				assert.ok(
+					loc.commandBase === undefined || loc.commandBase === "config-dir",
+					`${label}: bad commandBase`,
+				);
 			}
 		}
 		if (cli.skills !== undefined) {

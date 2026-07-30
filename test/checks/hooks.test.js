@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { checkHooks, hookCommand } from "../../lib/checks/hooks.js";
-import { loadClis } from "../../lib/data/clis.js";
+import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
@@ -76,6 +76,34 @@ test("unknown event is flagged with the docs URL", () => {
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "unknown-event");
 	assert.match(findings[0].message, /docs\.anthropic\.com/);
+});
+
+test("Cursor command hooks resolve user scripts from the config directory", () => {
+	const cwd = makeTree({});
+	const homeDir = makeTree({
+		".cursor/hooks.json": JSON.stringify({
+			version: 1,
+			hooks: {
+				sessionStart: [{ command: "node ./hooks/run.js" }],
+			},
+		}),
+		".cursor/hooks/run.js": "",
+	});
+	const cursor = loadClis().find((cli) => cli.id === "cursor");
+	const resolved = cursor
+		? resolveCliVersion(cursor, "2026.07.23-e383d2b")
+		: null;
+	const pathEnv = makeTree({ node: "" });
+
+	assert.deepEqual(
+		checkHooks({
+			cwd,
+			homeDir,
+			clis: resolved ? [resolved] : [],
+			pathEnv,
+		}),
+		[],
+	);
 });
 
 test("quoted paths with spaces stay one token", () => {

@@ -113,7 +113,9 @@ wrong load paths reported confidently are worse than no tool.
 Adding a CLI starts with one sourced data-table entry and one row in
 [`test/fixtures/adapters.json`](test/fixtures/adapters.json). Add a shared schema
 primitive only when the harness needs behavior the existing resolvers cannot
-express, with one focused behavior fixture. See AGENTS.md for the rules.
+express, with one focused behavior fixture. Keep the newest verified contract
+at the top level and preserve older exact behavior in `variants`. See AGENTS.md
+for the rules.
 
 ## Non-goals
 

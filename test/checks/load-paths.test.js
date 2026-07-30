@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { resolveLoadPaths } from "../../lib/checks/load-paths.js";
-import { loadClis } from "../../lib/data/clis.js";
+import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
@@ -17,6 +17,14 @@ function pick(resolutions, cli, scope) {
 	const found = resolutions.find((r) => r.cli === cli && r.scope === scope);
 	assert.ok(found, `missing resolution for ${cli} ${scope}`);
 	return found;
+}
+
+function oldCursor() {
+	const cursor = loadClis().find((cli) => cli.id === "cursor");
+	const resolved = cursor
+		? resolveCliVersion(cursor, "2025.09.18-7ae6800")
+		: null;
+	return resolved ? [resolved] : [];
 }
 
 test("nearest project file loads, further matches are masked", () => {
@@ -226,7 +234,7 @@ test("Cursor co-loads root instruction files but not nested copies", () => {
 		".cursorrules": "legacy root rules",
 		"sub/AGENTS.md": "nested agents",
 	});
-	const cursor = loadClis().filter((cli) => cli.id === "cursor");
+	const cursor = oldCursor();
 	const resolutions = resolveLoadPaths({
 		cwd: join(root, "sub"),
 		homeDir: EMPTY_HOME,

@@ -1,13 +1,5 @@
 {
-	"checks": [
-		"load-paths",
-		"shadowing",
-		"symlinks",
-		"mcp",
-		"hooks",
-		"skills",
-		"compatibility"
-	],
+	"checks": ["load-paths", "shadowing", "symlinks", "mcp", "hooks", "skills"],
 	"adapters": [
 		{
 			"id": "opencode",
@@ -40,9 +32,14 @@
 		{
 			"id": "cursor",
 			"command": "cursor-agent",
-			"versionOutput": "2025.09.18-7ae6800",
-			"checkedSurfaces": ["rules-root-files", "mcp"],
-			"unsupportedSurfaces": ["hooks", "skills"]
+			"versionOutput": "2026.07.23-e383d2b",
+			"checkedSurfaces": [
+				"rules-root-files",
+				"mcp",
+				"hooks-json",
+				"skills-local"
+			],
+			"unsupportedSurfaces": []
 		}
 	]
 }

@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import test from "node:test";
 import { checkCompatibility } from "../../lib/checks/compatibility.js";
-import { loadClis } from "../../lib/data/clis.js";
+import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
+
+function oldCursor() {
+	const cursor = loadClis().find((cli) => cli.id === "cursor");
+	const resolved = cursor
+		? resolveCliVersion(cursor, "2025.09.18-7ae6800")
+		: null;
+	return resolved ? [resolved] : [];
+}
 
 test("old Cursor reports configured hooks and skills it cannot load", () => {
 	const root = makeTree({
@@ -13,7 +21,7 @@ test("old Cursor reports configured hooks and skills it cannot load", () => {
 	});
 	const cwd = join(root, "packages", "app");
 	const homeDir = makeTree({ ".cursor/hooks.json": "{}" });
-	const cursor = loadClis().filter((cli) => cli.id === "cursor");
+	const cursor = oldCursor();
 	const findings = checkCompatibility({ cwd, homeDir, clis: cursor });
 
 	assert.deepEqual(
@@ -28,7 +36,7 @@ test("old Cursor reports configured hooks and skills it cannot load", () => {
 });
 
 test("absent unsupported config is not a finding", () => {
-	const cursor = loadClis().filter((cli) => cli.id === "cursor");
+	const cursor = oldCursor();
 	assert.deepEqual(
 		checkCompatibility({
 			cwd: makeTree({}),
