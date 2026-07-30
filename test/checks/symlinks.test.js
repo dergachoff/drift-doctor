@@ -30,6 +30,7 @@ test("dangling symlink is flagged", () => {
 		"vscode",
 		"antigravity-cli",
 		"cline-cli",
+		"pi",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

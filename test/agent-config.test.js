@@ -224,3 +224,35 @@ test("CLINE_DIR relocates only Cline-owned user surfaces", () => {
 		),
 	);
 });
+
+test("PI_CODING_AGENT_DIR relocates standalone Pi user surfaces", () => {
+	const configHome = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "pi"),
+		cwd: makeTree({}),
+		homeDir: makeTree({}),
+		env: { PI_CODING_AGENT_DIR: configHome },
+	});
+	const pi = result.clis[0];
+
+	assert.equal(
+		pi.rules.find((rule) => rule.scope === "user")?.baseDir,
+		configHome,
+	);
+	assert.ok(
+		pi.skills?.locations.some(
+			(location) => location.path === join(configHome, "skills"),
+		),
+	);
+	assert.ok(
+		pi.skills?.locations.some(
+			(location) => location.path === "~/.agents/skills",
+		),
+	);
+	assert.equal(
+		pi.unsupportedConfigs?.[0].locations.find(
+			(location) => location.scope === "user",
+		)?.path,
+		join(configHome, "hooks"),
+	);
+});

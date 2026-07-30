@@ -14,7 +14,9 @@ test("flags a project file masked by a higher-precedence file with different con
 	const findings = checkShadowing({
 		projectDirs: [dir],
 		homeDir: EMPTY_HOME,
-		clis: loadClis(),
+		clis: loadClis().filter((cli) =>
+			["opencode", "claude-code"].includes(cli.id),
+		),
 	});
 
 	assert.equal(findings.length, 1);

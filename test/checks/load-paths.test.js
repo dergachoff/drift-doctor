@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { linkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -380,5 +381,47 @@ test("Cline still loads a legacy .clinerules file", () => {
 	assert.deepEqual(
 		files.map(({ path }) => path),
 		[join(cwd, ".clinerules")],
+	);
+});
+
+test("Pi concatenates one context file per directory with AGENTS precedence", () => {
+	const root = makeTree({
+		"AGENTS.md": "root",
+		"packages/CLAUDE.md": "package",
+		"packages/app/AGENTS.md": "cwd",
+	});
+	const cwd = join(root, "packages", "app");
+	linkSync(join(cwd, "AGENTS.md"), join(cwd, "CLAUDE.md"));
+	const homeDir = makeTree({
+		".pi/agent/AGENTS.md": "user",
+		".pi/agent/CLAUDE.md": "masked user",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "pi"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "pi", "project").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(root, "AGENTS.md"), true],
+			[join(root, "packages", "CLAUDE.md"), true],
+			[join(cwd, "AGENTS.md"), true],
+			[join(cwd, "CLAUDE.md"), false],
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "pi", "user").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(homeDir, ".pi", "agent", "AGENTS.md"), true],
+			[join(homeDir, ".pi", "agent", "CLAUDE.md"), false],
+		],
 	);
 });

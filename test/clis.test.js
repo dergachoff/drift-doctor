@@ -138,6 +138,12 @@ test("cli data table is well-formed", () => {
 					`${label}: bad scope`,
 				);
 				assert.ok(loc.path, `${label}: path required`);
+				assert.ok(
+					loc.root === undefined ||
+						loc.root === "cwd" ||
+						loc.root === "git-root",
+					`${label}: bad root`,
+				);
 			}
 		}
 		if (cli.hooks !== undefined) {
@@ -223,6 +229,11 @@ test("cli data table is well-formed", () => {
 				`${cli.id}: bad skill collision behavior`,
 			);
 			assert.ok(
+				cli.skills.ignoreDirectories === undefined ||
+					cli.skills.ignoreDirectories.every(Boolean),
+				`${cli.id}: bad ignored skill directory`,
+			);
+			assert.ok(
 				cli.skills.nameFallback === undefined ||
 					cli.skills.nameFallback === "directory",
 				`${cli.id}: bad skill name fallback`,
@@ -235,6 +246,20 @@ test("cli data table is well-formed", () => {
 				assert.ok(loc.path, `${cli.id}: skill path required`);
 				if (loc.walkUp !== undefined) {
 					assert.equal(typeof loc.walkUp, "boolean", `${cli.id}: bad walkUp`);
+				}
+				if (loc.recursive !== undefined) {
+					assert.equal(
+						typeof loc.recursive,
+						"boolean",
+						`${cli.id}: bad recursive`,
+					);
+				}
+				if (loc.rootMarkdown !== undefined) {
+					assert.equal(
+						typeof loc.rootMarkdown,
+						"boolean",
+						`${cli.id}: bad rootMarkdown`,
+					);
 				}
 			}
 		}

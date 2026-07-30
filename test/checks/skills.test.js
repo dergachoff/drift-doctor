@@ -122,3 +122,39 @@ test("Cline skips skills disabled by either supported frontmatter key", () => {
 		["on"],
 	);
 });
+
+test("Pi discovers recursive, root-markdown, and ancestor skills", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".agents/skills/repo/deep/SKILL.md":
+			"---\nname: repo\ndescription: repo skill\n---\n",
+		"packages/app/.pi/skills/direct.md":
+			"---\nname: direct\ndescription: direct skill\n---\n",
+		"packages/app/.pi/skills/group/nested/SKILL.md":
+			"---\nname: nested\ndescription: nested skill\n---\n",
+		"packages/app/.pi/skills/.hidden/SKILL.md":
+			"---\nname: hidden\ndescription: hidden skill\n---\n",
+		"packages/app/.pi/skills/node_modules/pkg/SKILL.md":
+			"---\nname: dependency\ndescription: dependency skill\n---\n",
+	});
+	const homeDir = makeTree({
+		".pi/agent/skills/user.md":
+			"---\nname: user\ndescription: user skill\n---\n",
+		".agents/skills/shared/child/SKILL.md":
+			"---\nname: shared\ndescription: shared skill\n---\n",
+	});
+	const result = inspectSkills({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "pi"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"direct",
+		"nested",
+		"repo",
+		"shared",
+		"user",
+	]);
+	assert.deepEqual(result.findings, []);
+});

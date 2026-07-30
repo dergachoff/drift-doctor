@@ -421,6 +421,66 @@ test("target bootstrap recognizes Cline script hooks and cwd rules", () => {
 	assert.ok(ruleStep?.instruction.includes(join(cwd, "AGENTS.md")));
 });
 
+test("target bootstrap reports Pi core surfaces and legacy hooks", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "rules",
+		".pi/hooks/legacy.ts": "",
+		".pi/skills/review/SKILL.md":
+			"---\nname: review\ndescription: review code\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ pi: "" }),
+		runVersion: () => "0.83.0",
+		env: {},
+		targetId: "pi",
+	});
+
+	assert.deepEqual(report.bootstrap?.surfaces, [
+		{
+			name: "rules",
+			scope: "project",
+			coverage: "rules-core",
+			state: "loaded",
+			evidence: [{ path: join(cwd, "AGENTS.md") }],
+		},
+		{
+			name: "rules",
+			scope: "user",
+			coverage: "rules-core",
+			state: "not-configured",
+			evidence: [],
+		},
+		{
+			name: "skills",
+			scope: "project",
+			coverage: "skills-local",
+			state: "discovered",
+			evidence: [{ path: join(cwd, ".pi", "skills", "review", "SKILL.md") }],
+		},
+		{
+			name: "skills",
+			scope: "user",
+			coverage: "skills-local",
+			state: "not-configured",
+			evidence: [],
+		},
+		{
+			name: "hooks",
+			coverage: "hooks",
+			state: "unsupported",
+			evidence: [{ path: join(cwd, ".pi", "hooks") }],
+		},
+	]);
+	assert.ok(
+		report.bootstrap?.steps.some(
+			(step) =>
+				step.check === "compatibility" && /extensions/.test(step.instruction),
+		),
+	);
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

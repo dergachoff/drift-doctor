@@ -1151,5 +1151,87 @@
 				"notes": "Same-name rule precedence, disabled frontmatter, and managed plugin rules remain unknown."
 			}
 		]
+	},
+	{
+		"id": "pi",
+		"name": "Pi",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/earendil-works/pi/releases/tag/v0.83.0",
+			"https://github.com/earendil-works/pi/blob/v0.83.0/packages/coding-agent/src/config.ts",
+			"https://github.com/earendil-works/pi/blob/v0.83.0/packages/coding-agent/src/core/resource-loader.ts",
+			"https://github.com/earendil-works/pi/blob/v0.83.0/packages/coding-agent/src/core/package-manager.ts",
+			"https://github.com/earendil-works/pi/blob/v0.83.0/packages/coding-agent/src/core/skills.ts",
+			"https://github.com/earendil-works/pi/blob/v0.83.0/packages/coding-agent/src/migrations.ts",
+			"https://github.com/earendil-works/pi/blob/v0.83.0/packages/coding-agent/docs/skills.md"
+		],
+		"detect": {
+			"commands": ["pi"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.83.0"
+		},
+		"configHome": {
+			"env": "PI_CODING_AGENT_DIR",
+			"default": "~/.pi/agent"
+		},
+		"ruleSurface": "rules-core",
+		"unsupportedConfigs": [
+			{
+				"surface": "hooks",
+				"locations": [
+					{ "scope": "project", "path": ".pi/hooks", "root": "cwd" },
+					{ "scope": "user", "path": "~/.pi/agent/hooks" }
+				],
+				"reason": "Pi renamed hooks to TypeScript extensions and does not load the legacy hooks directories.",
+				"suggestedFix": "Move the hook behavior into .pi/extensions or the user extensions directory, then remove the legacy hooks directory."
+			}
+		],
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"nameFallback": "directory",
+			"ignoreHidden": true,
+			"ignoreDirectories": ["node_modules"],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".pi/skills",
+					"recursive": true,
+					"rootMarkdown": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"walkUp": true,
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.pi/agent/skills",
+					"recursive": true,
+					"rootMarkdown": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills",
+					"recursive": true
+				}
+			],
+			"notes": "Project skills require Pi project trust. Settings paths, packages, ignore-file rules, and command-only visibility remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"],
+				"walkUp": { "limit": "fs-root", "mode": "concatenate" },
+				"notes": "Pi loads one context file per directory, root to cwd. Linked-worktree duplicate suppression remains unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"],
+				"baseDir": "~/.pi/agent"
+			}
+		]
 	}
 ]

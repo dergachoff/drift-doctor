@@ -1,5 +1,13 @@
 {
-	"checks": ["load-paths", "shadowing", "symlinks", "mcp", "hooks", "skills"],
+	"checks": [
+		"load-paths",
+		"shadowing",
+		"symlinks",
+		"mcp",
+		"hooks",
+		"skills",
+		"compatibility"
+	],
 	"adapters": [
 		{
 			"id": "opencode",
@@ -90,6 +98,13 @@
 			"versionOutput": "3.0.47",
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "pi",
+			"command": "pi",
+			"versionOutput": "0.83.0",
+			"checkedSurfaces": ["rules-core", "skills-local"],
+			"unsupportedSurfaces": ["hooks"]
 		}
 	]
 }

@@ -46,3 +46,23 @@ test("absent unsupported config is not a finding", () => {
 		[],
 	);
 });
+
+test("Pi legacy hooks resolve from cwd and its relocated user directory", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"packages/app/.pi/hooks/legacy.ts": "",
+	});
+	const cwd = join(root, "packages", "app");
+	const homeDir = makeTree({ ".pi/agent/hooks/legacy.ts": "" });
+	const findings = checkCompatibility({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "pi"),
+	});
+
+	assert.deepEqual(findings[0].evidence, [
+		{ path: join(cwd, ".pi", "hooks") },
+		{ path: join(homeDir, ".pi", "agent", "hooks") },
+	]);
+	assert.match(findings[0].suggestedFix, /extensions/);
+});
