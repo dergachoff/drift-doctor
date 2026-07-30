@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { inspectSkills } from "../../lib/checks/skills.js";
@@ -30,6 +31,35 @@ test("discovers Codex repo and user skills and flags same-name drift", () => {
 	assert.equal(result.findings[0].kind, "collision");
 	assert.equal(result.findings[0].name, "deploy");
 	assert.equal(result.findings[0].evidence.length, 2);
+});
+
+test("skill symlink aliases collapse but separate copies remain visible", () => {
+	const linked = skill("linked", "shared workflow");
+	const copied = skill("copied", "copied workflow");
+	const cwd = makeTree({
+		".agents/skills/linked/SKILL.md": linked,
+		".agents/skills/copied/SKILL.md": copied,
+		".claude/skills/copied/SKILL.md": copied,
+	});
+	mkdirSync(join(cwd, ".claude", "skills"), { recursive: true });
+	symlinkSync(
+		join(cwd, ".agents", "skills", "linked"),
+		join(cwd, ".claude", "skills", "linked"),
+		"dir",
+	);
+	const result = inspectSkills({
+		cwd,
+		homeDir: makeTree({}),
+		clis: loadClis().filter((cli) => ["codex", "vscode"].includes(cli.id)),
+	});
+
+	assert.equal(result.skills.filter(({ name }) => name === "linked").length, 2);
+	assert.equal(result.skills.filter(({ name }) => name === "copied").length, 3);
+	assert.ok(result.skills.every((entry) => !("realPath" in entry)));
+	assert.deepEqual(
+		result.findings.map(({ name }) => name),
+		["copied"],
+	);
 });
 
 test("invalid skill metadata identifies the exact manifest", () => {
