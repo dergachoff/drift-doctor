@@ -21,7 +21,7 @@ test("dangling symlink is flagged", () => {
 	const [finding] = findings;
 	assert.equal(finding.kind, "dangling");
 	assert.equal(finding.path, join(root, "AGENTS.md"));
-	assert.deepEqual(finding.clis, ["opencode"]);
+	assert.deepEqual(finding.clis, ["opencode", "codex"]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });
 

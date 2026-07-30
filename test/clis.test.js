@@ -103,6 +103,13 @@ test("cli data table is well-formed", () => {
 					`${label}: coLoad must be boolean`,
 				);
 			}
+			if (rule.skipEmpty !== undefined) {
+				assert.equal(
+					typeof rule.skipEmpty,
+					"boolean",
+					`${label}: skipEmpty must be boolean`,
+				);
+			}
 			if (rule.onlyWhen !== undefined) {
 				assert.ok(
 					Array.isArray(rule.onlyWhen.absent),

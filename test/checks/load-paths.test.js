@@ -104,6 +104,49 @@ test("concatenate mode loads every level, root first", () => {
 	assert.ok(project.files.every((f) => f.loads));
 });
 
+test("Codex loads one non-empty instruction file per directory", () => {
+	const root = makeTree({
+		".git/HEAD": "",
+		"AGENTS.override.md": "",
+		"AGENTS.md": "root rules",
+		"sub/AGENTS.override.md": "nested rules",
+		"sub/AGENTS.md": "masked nested rules",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "sub"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis(),
+	});
+	const project = pick(resolutions, "codex", "project");
+
+	assert.deepEqual(
+		project.files.map(({ path, loads }) => [path, loads]),
+		[
+			[join(root, "AGENTS.md"), true],
+			[join(root, "sub", "AGENTS.override.md"), true],
+			[join(root, "sub", "AGENTS.md"), false],
+		],
+	);
+});
+
+test("Codex global override wins only when it is non-empty", () => {
+	const homeDir = makeTree({
+		".codex/AGENTS.override.md": "",
+		".codex/AGENTS.md": "global rules",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: homeDir,
+		homeDir,
+		clis: loadClis(),
+	});
+	const user = pick(resolutions, "codex", "user");
+
+	assert.deepEqual(
+		user.files.map(({ path, loads }) => [path, loads]),
+		[[join(homeDir, ".codex", "AGENTS.md"), true]],
+	);
+});
+
 test("user fallback is masked when the primary global file exists", () => {
 	const homeDir = makeTree({
 		".config/opencode/AGENTS.md": "global rules",

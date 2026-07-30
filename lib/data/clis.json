@@ -157,6 +157,7 @@
 		"name": "Codex",
 		"verified": "2026-07-30",
 		"sources": [
+			"https://learn.chatgpt.com/docs/agent-configuration/agents-md",
 			"https://github.com/openai/codex/blob/main/scripts/install/install.sh"
 		],
 		"detect": {
@@ -164,7 +165,21 @@
 			"versionArgs": ["--version"],
 			"verifiedVersion": "0.146.0"
 		},
-		"rules": []
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.override.md", "AGENTS.md"],
+				"skipEmpty": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Codex loads at most one non-empty file per directory, root to cwd. Custom project_doc_fallback_filenames from config.toml are not read yet."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.override.md", "AGENTS.md"],
+				"skipEmpty": true,
+				"baseDir": "~/.codex"
+			}
+		]
 	},
 	{
 		"id": "omp",

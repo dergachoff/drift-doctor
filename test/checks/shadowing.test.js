@@ -4,6 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkShadowing } from "../../lib/checks/shadowing.js";
 import { loadClis } from "../../lib/data/clis.js";
+import { makeTree } from "../helpers.js";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures", import.meta.url));
 const EMPTY_HOME = join(FIXTURES, "no-such-home");
@@ -43,6 +44,21 @@ test("ignores single files and co-loading CLIs", () => {
 		homeDir: EMPTY_HOME,
 		clis: loadClis(),
 	});
+	assert.deepEqual(findings, []);
+});
+
+test("ignores empty higher-precedence Codex instruction files", () => {
+	const dir = makeTree({
+		"AGENTS.override.md": "",
+		"AGENTS.md": "rules",
+	});
+	const codex = loadClis().filter((cli) => cli.id === "codex");
+	const findings = checkShadowing({
+		projectDirs: [dir],
+		homeDir: EMPTY_HOME,
+		clis: codex,
+	});
+
 	assert.deepEqual(findings, []);
 });
 

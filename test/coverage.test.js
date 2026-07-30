@@ -20,7 +20,7 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 	});
 
 	assert.equal(coverage.detected, 3);
-	assert.equal(coverage.checked, 1);
+	assert.equal(coverage.checked, 2);
 	assert.deepEqual(coverage.checks, [
 		"load-paths",
 		"shadowing",
@@ -33,7 +33,11 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 	);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "codex")?.status,
-		"unsupported",
+		"checked",
+	);
+	assert.deepEqual(
+		coverage.clis.find((cli) => cli.id === "codex")?.checkedSurfaces,
+		["rules"],
 	);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "claude-code")?.status,
