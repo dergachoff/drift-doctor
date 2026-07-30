@@ -1,5 +1,87 @@
 # drift-doctor
 
-Read-only diagnostic for people juggling multiple coding-agent CLIs. Reports what each CLI would actually load per scope — and what is broken, shadowed, or duplicated.
+Read-only diagnostic for people juggling multiple coding-agent CLIs
+(Claude Code, opencode, ...). It checks the *wiring* of your existing
+setup and reports what each CLI would actually load per scope — and what
+is broken, shadowed, or duplicated. It never writes.
 
-Status: pre-release, under initial development.
+The gap it closes: what you *think* your agents load vs. what they
+*actually* load. A plugin auto-generating an `AGENTS.md` next to your
+hand-written `CLAUDE.md` makes every CLI that prefers `AGENTS.md`
+silently load plugin garbage instead of your rules. No error, wrong
+instructions. drift-doctor finds that.
+
+## Run
+
+```
+npx drift-doctor
+```
+
+JSON report goes to stdout. `--pretty` prints for humans instead.
+
+Exit codes: `0` = no findings, `1` = findings, `2` = error. Usable in CI.
+
+## Checks
+
+1. **Shadowing** — two rule files at the same scope with different
+   content (`AGENTS.md` vs `CLAUDE.md`); the one the CLI prefers wins,
+   the other is silently dead.
+2. **Load-path resolution** — which rule file each CLI would load at
+   user level and repo level, including walk-up behavior and conditional
+   fallbacks.
+3. **Symlink health** — dangling links, loops, multi-hop chains among
+   rule-file candidates.
+4. **MCP** — the same server defined in several CLI configs with drifted
+   command/env; command binaries missing from PATH; dead absolute paths;
+   entries the CLI would silently skip. Env *values* are never read.
+5. **Hooks** — settings files that don't parse, removed event keys that
+   poison the whole file (e.g. claude-code#45688), unknown events,
+   missing scripts/binaries, missing exec bits, missing shebang
+   interpreters.
+
+## Output contract
+
+JSON is the primary interface, built for agents to parse:
+
+```json
+{
+  "version": "0.1.0",
+  "cwd": "/path/to/repo",
+  "loadPaths": [
+    { "cli": "opencode", "scope": "project",
+      "files": [{ "path": "...", "loads": true, "reason": "..." }] }
+  ],
+  "findings": [
+    { "check": "shadowing", "kind": "shadowed", "path": "...",
+      "message": "...", "suggestedFix": "..." }
+  ]
+}
+```
+
+Every finding carries a `suggestedFix`; the tool is read-only forever,
+so an agent applies fixes through its own tools. The schema versions
+with the package version.
+
+## Supported CLIs
+
+Per-CLI knowledge lives in [`lib/data/clis.json`](lib/data/clis.json) as
+declarative data, currently: **opencode**, **Claude Code**. Every entry
+carries source URLs and the date it was last verified. Behavior that
+can't be pinned from sources is reported as `unknown`, never guessed —
+wrong load paths reported confidently are worse than no tool.
+
+Adding a CLI = a data-table PR with sources, plus any schema fields the
+new CLI needs. See AGENTS.md for the rules (zero runtime deps, tests
+with behavior).
+
+## Non-goals
+
+- **Sync/generation** of rule files (ruler, rulesync, `@agents-dev/cli`
+  own that).
+- **Rule content quality** (`agents-doctor`, `agent-doctor` own that).
+- **Runtime probing** ("does the agent obey", "does the server answer")
+  — brittle per-release; drift-doctor is static and deterministic.
+
+## License
+
+MIT
