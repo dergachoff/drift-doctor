@@ -1,11 +1,23 @@
 #!/usr/bin/env node
 import { homedir } from "node:os";
-import { formatPretty, packageVersion, runReport } from "../lib/report.js";
+import {
+	formatPretty,
+	packageVersion,
+	painter,
+	runReport,
+} from "../lib/report.js";
 
-const USAGE = `   ~ ~ (  ~
-  ( ~ ~
+/** @param {NodeJS.WriteStream} stream */
+const wantColor = (stream) => stream.isTTY === true && !process.env.NO_COLOR;
+
+/** @param {boolean} color */
+function usage(color) {
+	const paint = painter(color);
+	const dim = paint("2");
+	return `${dim("   ~ ~ (  ~")}
+${dim("  ( ~ ~")}
    .---.
-  (  +  )  drift-doctor
+  (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
    \`---'
 
 usage: drift-doctor [--pretty] [--help] [--version]
@@ -18,7 +30,8 @@ JSON report goes to stdout. Exit codes: 0 = no drift, 1 = findings, 2 = error.
   --help      show this text
   --version   show the package version
 
-"I diagnose my configs a quarter mile at a time."`;
+${dim(`"I diagnose my configs a quarter mile at a time."`)}`;
+}
 
 /** @returns {number} exit code */
 function main() {
@@ -26,20 +39,20 @@ function main() {
 	for (const arg of process.argv.slice(2)) {
 		if (arg === "--pretty") pretty = true;
 		else if (arg === "--help") {
-			console.log(USAGE);
+			console.log(usage(wantColor(process.stdout)));
 			return 0;
 		} else if (arg === "--version") {
 			console.log(packageVersion);
 			return 0;
 		} else {
 			console.error(`unknown argument: ${arg}`);
-			console.error(USAGE);
+			console.error(usage(wantColor(process.stderr)));
 			return 2;
 		}
 	}
 	const home = homedir();
 	const report = runReport({ cwd: process.cwd(), homeDir: home });
-	const color = process.stdout.isTTY === true && !process.env.NO_COLOR;
+	const color = wantColor(process.stdout);
 	process.stdout.write(
 		`${
 			pretty
