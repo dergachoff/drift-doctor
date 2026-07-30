@@ -267,3 +267,33 @@ test("Cursor treats cwd as the project root outside git", () => {
 		[join(cwd, "AGENTS.md")],
 	);
 });
+
+test("Copilot combines hierarchical rules with only root GitHub instructions", () => {
+	const root = makeTree({
+		".git/HEAD": "",
+		"AGENTS.md": "root agents",
+		".github/copilot-instructions.md": "root GitHub instructions",
+		"packages/AGENTS.md": "package agents",
+		"packages/.github/copilot-instructions.md": "nested GitHub instructions",
+		"packages/app/.keep": "",
+	});
+	const copilot = loadClis().filter((cli) => cli.id === "copilot-cli");
+	const files = pick(
+		resolveLoadPaths({
+			cwd: join(root, "packages", "app"),
+			homeDir: EMPTY_HOME,
+			clis: copilot,
+		}),
+		"copilot-cli",
+		"project",
+	).files;
+
+	assert.deepEqual(
+		files.map(({ path }) => path),
+		[
+			join(root, "AGENTS.md"),
+			join(root, "packages", "AGENTS.md"),
+			join(root, ".github", "copilot-instructions.md"),
+		],
+	);
+});

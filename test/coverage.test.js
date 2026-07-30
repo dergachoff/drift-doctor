@@ -90,6 +90,24 @@ test("a known historical adapter version keeps its verified surfaces", () => {
 	assert.deepEqual(cursor?.unsupportedSurfaces, ["hooks", "skills"]);
 });
 
+test("installed VS Code 1.130 keeps its verified Agent surfaces", () => {
+	const pathEnv = makeTree({ code: "" });
+	const coverage = resolveCoverage({
+		clis: loadClis(),
+		pathEnv,
+		runVersion: () => "1.130.0\nbuild-id\narm64",
+	});
+	const vscode = coverage.clis.find((cli) => cli.id === "vscode");
+
+	assert.equal(vscode?.status, "checked");
+	assert.deepEqual(vscode?.checkedSurfaces, [
+		"rules-root-files",
+		"mcp-root-files",
+		"hooks-json",
+		"skills-local",
+	]);
+});
+
 test("a failed version command leaves installed CLI coverage unknown", () => {
 	const pathEnv = makeTree({ claude: "" });
 	const coverage = resolveCoverage({

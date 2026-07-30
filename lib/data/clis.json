@@ -476,5 +476,306 @@
 				]
 			}
 		]
+	},
+	{
+		"id": "copilot-cli",
+		"name": "GitHub Copilot CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/github/copilot-cli/releases/tag/v1.0.76",
+			"https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions",
+			"https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills",
+			"https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers",
+			"https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/use-hooks",
+			"https://docs.github.com/en/copilot/reference/hooks-reference"
+		],
+		"detect": {
+			"commands": ["copilot"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.0.76"
+		},
+		"configHome": {
+			"env": "COPILOT_HOME",
+			"default": "~/.copilot"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-root-files",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".mcp.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"bareServers": true,
+				"commandStyle": "string-args",
+				"urlRequiresType": true,
+				"notes": "The checked root file is partial coverage: Copilot CLI also discovers .mcp.json from cwd through the repository root."
+			},
+			{
+				"scope": "project",
+				"path": ".github/mcp.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"bareServers": true,
+				"commandStyle": "string-args",
+				"urlRequiresType": true
+			},
+			{
+				"scope": "user",
+				"path": "~/.copilot/mcp-config.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args",
+				"urlRequiresType": true
+			}
+		],
+		"hooks": {
+			"shape": "commands",
+			"surface": "hooks-json",
+			"docsUrl": "https://docs.github.com/en/copilot/reference/hooks-reference",
+			"commandKeys": {
+				"darwin": ["bash", "command"],
+				"linux": ["bash", "command"],
+				"win32": ["powershell", "command"]
+			},
+			"events": [
+				"agentStop",
+				"errorOccurred",
+				"notification",
+				"permissionRequest",
+				"postToolUse",
+				"postToolUseFailure",
+				"preCompact",
+				"preToolUse",
+				"sessionEnd",
+				"sessionStart",
+				"subagentStart",
+				"subagentStop",
+				"userPromptSubmitted",
+				"userPromptTransformed",
+				"Notification",
+				"PermissionRequest",
+				"PostToolUse",
+				"PostToolUseFailure",
+				"PreCompact",
+				"PreToolUse",
+				"SessionEnd",
+				"SessionStart",
+				"Stop",
+				"SubagentStart",
+				"SubagentStop",
+				"UserPromptSubmit"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".github/hooks",
+					"root": "git-root",
+					"directory": true,
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".github/copilot/settings.json",
+					"root": "git-root",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".github/copilot/settings.local.json",
+					"root": "git-root",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.json",
+					"root": "git-root",
+					"hooksKey": "hooks",
+					"shape": "event-matchers"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.local.json",
+					"root": "git-root",
+					"hooksKey": "hooks",
+					"shape": "event-matchers"
+				},
+				{
+					"scope": "user",
+					"path": "~/.copilot/hooks",
+					"directory": true,
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.copilot/settings.json",
+					"hooksKey": "hooks"
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"requireDescription": true,
+			"locations": [
+				{ "scope": "project", "path": ".github/skills" },
+				{ "scope": "project", "path": ".claude/skills" },
+				{ "scope": "project", "path": ".agents/skills" },
+				{ "scope": "user", "path": "~/.copilot/skills" },
+				{ "scope": "user", "path": "~/.agents/skills" }
+			],
+			"notes": "Direct local skill roots are checked; plugins and recursively nested skill directories remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": [
+					"AGENTS.md",
+					"CLAUDE.md",
+					".claude/CLAUDE.md",
+					"GEMINI.md"
+				],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Core root-to-cwd instruction files are checked. Path-scoped .instructions.md files, nested files selected from touched paths, and COPILOT_CUSTOM_INSTRUCTIONS_DIRS remain unknown."
+			},
+			{
+				"scope": "project",
+				"filenames": [".github/copilot-instructions.md"],
+				"walkUp": { "limit": "git-root", "mode": "root" }
+			},
+			{
+				"scope": "user",
+				"filenames": ["copilot-instructions.md"],
+				"baseDir": "~/.copilot"
+			}
+		]
+	},
+	{
+		"id": "vscode",
+		"name": "VS Code Agent",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/microsoft/vscode/releases/tag/1.131.0",
+			"https://code.visualstudio.com/docs/agent-customization/overview",
+			"https://code.visualstudio.com/docs/agent-customization/custom-instructions",
+			"https://code.visualstudio.com/docs/agent-customization/agent-skills",
+			"https://code.visualstudio.com/docs/agent-customization/hooks",
+			"https://code.visualstudio.com/docs/agent-customization/mcp-servers"
+		],
+		"detect": {
+			"commands": ["code"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.131.0"
+		},
+		"ruleSurface": "rules-root-files",
+		"mcpSurface": "mcp-root-files",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".vscode/mcp.json",
+				"root": "git-root",
+				"serversKey": "servers",
+				"commandStyle": "string-args",
+				"notes": "Workspace MCP is checked. OS- and profile-specific user mcp.json files, discovery imports, trust state, and disabled state remain unknown."
+			}
+		],
+		"hooks": {
+			"shape": "commands",
+			"surface": "hooks-json",
+			"docsUrl": "https://code.visualstudio.com/docs/agent-customization/hooks",
+			"commandKeys": {
+				"darwin": ["osx", "command"],
+				"linux": ["linux", "command"],
+				"win32": ["windows", "command"]
+			},
+			"events": [
+				"SessionStart",
+				"UserPromptSubmit",
+				"PreToolUse",
+				"PostToolUse",
+				"PreCompact",
+				"SubagentStart",
+				"SubagentStop",
+				"Stop",
+				"sessionStart",
+				"userPromptSubmitted",
+				"preToolUse",
+				"postToolUse",
+				"preCompact",
+				"subagentStart",
+				"subagentStop",
+				"agentStop"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".github/hooks",
+					"root": "git-root",
+					"directory": true,
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.json",
+					"root": "git-root",
+					"hooksKey": "hooks",
+					"shape": "event-matchers"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.local.json",
+					"root": "git-root",
+					"hooksKey": "hooks",
+					"shape": "event-matchers"
+				},
+				{
+					"scope": "user",
+					"path": "~/.copilot/hooks",
+					"directory": true,
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.claude/settings.json",
+					"hooksKey": "hooks",
+					"shape": "event-matchers"
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"requireDescription": true,
+			"locations": [
+				{ "scope": "project", "path": ".github/skills" },
+				{ "scope": "project", "path": ".claude/skills" },
+				{ "scope": "project", "path": ".agents/skills" },
+				{ "scope": "user", "path": "~/.copilot/skills" },
+				{ "scope": "user", "path": "~/.claude/skills" },
+				{ "scope": "user", "path": "~/.agents/skills" }
+			],
+			"notes": "Standard local roots are checked; custom chat.agentSkillsLocations and remote profiles remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", ".github/copilot-instructions.md"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "root" },
+				"notes": "Root always-on files are checked. Recursive AGENTS.md, path-scoped .instructions.md files, Claude compatibility, user profiles, and organization instructions remain unknown or setting-dependent."
+			}
+		],
+		"variants": [
+			{
+				"version": "1.130.0",
+				"verified": "2026-07-30",
+				"sources": [
+					"https://github.com/microsoft/vscode/releases/tag/1.130.0",
+					"https://code.visualstudio.com/docs/agent-customization/overview",
+					"https://code.visualstudio.com/docs/agent-customization/custom-instructions",
+					"https://code.visualstudio.com/docs/agent-customization/agent-skills",
+					"https://code.visualstudio.com/docs/agent-customization/hooks",
+					"https://code.visualstudio.com/docs/agent-customization/mcp-servers"
+				]
+			}
+		]
 	}
 ]

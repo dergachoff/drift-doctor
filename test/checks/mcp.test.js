@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { checkMcp } from "../../lib/checks/mcp.js";
-import { loadClis } from "../../lib/data/clis.js";
+import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
@@ -181,4 +181,27 @@ test("Cursor project MCP config resolves from the git root", () => {
 	);
 
 	assert.equal(finding?.kind, "missing-binary");
+});
+
+test("Copilot CLI accepts a bare project MCP server map", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".mcp.json": JSON.stringify({
+			memory: { type: "local", command: "npx", args: ["memory-server"] },
+		}),
+		"packages/app/.keep": "",
+	});
+	const copilot = loadClis().find((cli) => cli.id === "copilot-cli");
+	const resolved = copilot ? resolveCliVersion(copilot, "1.0.76") : null;
+	const pathEnv = makeTree({ npx: "" });
+
+	assert.deepEqual(
+		checkMcp({
+			cwd: join(root, "packages", "app"),
+			homeDir: EMPTY_HOME,
+			clis: resolved ? [resolved] : [],
+			pathEnv,
+		}),
+		[],
+	);
 });

@@ -3,7 +3,11 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkHooks, hookCommand } from "../../lib/checks/hooks.js";
+import {
+	checkHooks,
+	flatHookCommand,
+	hookCommand,
+} from "../../lib/checks/hooks.js";
 import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
 
@@ -16,7 +20,12 @@ const EMPTY_PATH = join(tmpdir(), "drift-doctor-empty-path");
  * @param {string} [pathEnv]
  */
 function run(cwd, homeDir = EMPTY_HOME, pathEnv = EMPTY_PATH) {
-	return checkHooks({ cwd, homeDir, clis: loadClis(), pathEnv });
+	return checkHooks({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "claude-code"),
+		pathEnv,
+	});
 }
 
 /**
@@ -292,7 +301,15 @@ test("Codex JSON hooks load at user and project scope", () => {
 		".codex/hooks.json": settings("bash -lc true", "PostToolUse"),
 	});
 
-	assert.deepEqual(run(cwd, homeDir, binDir), []);
+	assert.deepEqual(
+		checkHooks({
+			cwd,
+			homeDir,
+			clis: loadClis().filter((cli) => cli.id === "codex"),
+			pathEnv: binDir,
+		}),
+		[],
+	);
 });
 
 test("Windows hook commands override the portable command", () => {
@@ -309,4 +326,58 @@ test("Windows hook commands override the portable command", () => {
 		command: "pwsh -File script.ps1",
 		key: "commandWindows",
 	});
+});
+
+test("flat hooks select documented OS command keys", () => {
+	const hook = {
+		command: "portable",
+		bash: "bash-specific",
+		powershell: "powershell-specific",
+		windows: "windows-specific",
+	};
+	const copilotKeys = {
+		darwin: ["bash", "command"],
+		win32: ["powershell", "command"],
+	};
+	const vscodeKeys = { win32: ["windows", "command"] };
+
+	assert.deepEqual(flatHookCommand(hook, copilotKeys, "darwin"), {
+		command: "bash-specific",
+		key: "bash",
+	});
+	assert.deepEqual(flatHookCommand(hook, copilotKeys, "win32"), {
+		command: "powershell-specific",
+		key: "powershell",
+	});
+	assert.deepEqual(flatHookCommand(hook, vscodeKeys, "win32"), {
+		command: "windows-specific",
+		key: "windows",
+	});
+});
+
+test("hook directories and per-command cwd are checked", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".github/hooks/check.json": JSON.stringify({
+			hooks: {
+				SessionStart: [{ command: "node ./run.js", cwd: "scripts" }],
+			},
+		}),
+		".github/hooks/ignored.txt": "not json",
+		"packages/app/.keep": "",
+		"scripts/run.js": "",
+	});
+	const vscode = loadClis().find((cli) => cli.id === "vscode");
+	const resolved = vscode ? resolveCliVersion(vscode, "1.131.0") : null;
+	const pathEnv = makeTree({ node: "" });
+
+	assert.deepEqual(
+		checkHooks({
+			cwd: join(root, "packages", "app"),
+			homeDir: EMPTY_HOME,
+			clis: resolved ? [resolved] : [],
+			pathEnv,
+		}),
+		[],
+	);
 });

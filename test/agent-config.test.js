@@ -129,3 +129,31 @@ test("OMP agent dir relocates user rules, MCP, and skills", () => {
 		".omp/skills",
 	);
 });
+
+test("COPILOT_HOME relocates Copilot CLI user surfaces together", () => {
+	const configHome = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "copilot-cli"),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { COPILOT_HOME: configHome },
+	});
+	const copilot = result.clis[0];
+	const paths = [
+		...copilot.rules
+			.filter((location) => location.scope === "user")
+			.map((location) => location.baseDir),
+		...(copilot.mcp ?? [])
+			.filter((location) => location.scope === "user")
+			.map((location) => location.path),
+		...(copilot.hooks?.locations ?? [])
+			.filter((location) => location.scope === "user")
+			.map((location) => location.path),
+		...(copilot.skills?.locations ?? [])
+			.filter((location) => location.path.startsWith("~/.copilot"))
+			.map((location) => location.path),
+	];
+
+	assert.ok(paths.length > 0);
+	assert.ok(paths.every((path) => path?.startsWith(configHome)));
+});

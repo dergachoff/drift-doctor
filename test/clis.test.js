@@ -58,7 +58,8 @@ test("cli data table is well-formed", () => {
 		assert.ok(
 			cli.mcpSurface === undefined ||
 				cli.mcpSurface === "mcp" ||
-				cli.mcpSurface === "mcp-native",
+				cli.mcpSurface === "mcp-native" ||
+				cli.mcpSurface === "mcp-root-files",
 			`${cli.id}: bad MCP surface`,
 		);
 		for (const command of cli.detect.commands) {
@@ -99,6 +100,10 @@ test("cli data table is well-formed", () => {
 			);
 			assert.ok(loc.serversKey, `${label}: serversKey required`);
 			assert.ok(
+				loc.bareServers === undefined || typeof loc.bareServers === "boolean",
+				`${label}: bad bareServers`,
+			);
+			assert.ok(
 				loc.commandStyle === "string-args" || loc.commandStyle === "array",
 				`${label}: bad commandStyle`,
 			);
@@ -130,6 +135,12 @@ test("cli data table is well-formed", () => {
 				`${label}: bad surface`,
 			);
 			assert.ok(cli.hooks.events.length > 0, `${label}: events required`);
+			for (const keys of Object.values(cli.hooks.commandKeys ?? {})) {
+				assert.ok(
+					Array.isArray(keys) && keys.length > 0,
+					`${label}: command keys`,
+				);
+			}
 			for (const [key, removed] of Object.entries(
 				cli.hooks.removedEvents ?? {},
 			)) {
@@ -145,6 +156,20 @@ test("cli data table is well-formed", () => {
 				);
 				assert.ok(loc.path, `${label}: path required`);
 				assert.ok(loc.hooksKey, `${label}: hooksKey required`);
+				assert.ok(
+					loc.root === undefined || loc.root === "git-root",
+					`${label}: bad root`,
+				);
+				assert.ok(
+					loc.directory === undefined || typeof loc.directory === "boolean",
+					`${label}: bad directory`,
+				);
+				assert.ok(
+					loc.shape === undefined ||
+						loc.shape === "event-matchers" ||
+						loc.shape === "commands",
+					`${label}: bad location shape`,
+				);
 				assert.ok(
 					loc.commandBase === undefined || loc.commandBase === "config-dir",
 					`${label}: bad commandBase`,

@@ -40,6 +40,30 @@
 				"skills-local"
 			],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "copilot-cli",
+			"command": "copilot",
+			"versionOutput": "GitHub Copilot CLI 1.0.76",
+			"checkedSurfaces": [
+				"rules-core",
+				"mcp-root-files",
+				"hooks-json",
+				"skills-local"
+			],
+			"unsupportedSurfaces": []
+		},
+		{
+			"id": "vscode",
+			"command": "code",
+			"versionOutput": "1.131.0",
+			"checkedSurfaces": [
+				"rules-root-files",
+				"mcp-root-files",
+				"hooks-json",
+				"skills-local"
+			],
+			"unsupportedSurfaces": []
 		}
 	]
 }

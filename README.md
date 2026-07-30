@@ -105,7 +105,8 @@ through its own tools. The schema versions with the package version.
 
 Per-CLI knowledge lives in [`lib/data/clis.json`](lib/data/clis.json) as
 declarative data. The current adapters are **opencode**, **Claude Code**,
-**Codex**, **OMP**, and **Cursor CLI**; exact surface coverage is listed in every report.
+**Codex**, **OMP**, **Cursor CLI**, **GitHub Copilot CLI**, and **VS Code Agent**;
+exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —
 wrong load paths reported confidently are worse than no tool.
@@ -113,9 +114,10 @@ wrong load paths reported confidently are worse than no tool.
 Adding a CLI starts with one sourced data-table entry and one row in
 [`test/fixtures/adapters.json`](test/fixtures/adapters.json). Add a shared schema
 primitive only when the harness needs behavior the existing resolvers cannot
-express, with one focused behavior fixture. Keep the newest verified contract
-at the top level and preserve older exact behavior in `variants`. See AGENTS.md
-for the rules.
+express, with one focused behavior fixture. Shared primitives cover JSON hook
+directories, per-location hook shapes, OS-specific hook commands, and nested or
+bare MCP server maps. Keep the newest verified contract at the top level and
+preserve older exact behavior in `variants`. See AGENTS.md for the rules.
 
 ## Non-goals
 
