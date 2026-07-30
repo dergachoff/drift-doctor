@@ -49,6 +49,7 @@ test("report carries version, cwd, coverage, load paths, and well-formed finding
 		"hooks",
 	]);
 	assert.ok(report.loadPaths.length > 0);
+	assert.ok(Array.isArray(report.skills));
 
 	assert.ok(report.findings.length >= 2);
 	const checks = new Set(report.findings.map((f) => f.check));
@@ -83,6 +84,23 @@ test("pretty format renders verdict, symptoms, and load paths", () => {
 	assert.match(out, /2 of 2 detected CLIs checked/);
 	assert.match(out, /checks: load-paths, shadowing, symlinks, mcp, hooks/);
 	assert.match(out, /load paths/);
+});
+
+test("pretty verdict separates confirmed errors from advisories", () => {
+	const cwd = makeTree({ "opencode.json": "{ not json" });
+	const report = run(cwd);
+	report.findings.push({
+		check: "skills",
+		kind: "collision",
+		name: "deploy",
+		evidence: [{ path: "/repo/SKILL.md" }, { path: "/home/SKILL.md" }],
+		message: "same-name skill",
+		suggestedFix: "choose one",
+		severity: "warning",
+		confidence: "confirmed",
+	});
+
+	assert.match(formatPretty(report), /✗ 1 confirmed error · 1 advisory/);
 });
 
 test("pretty format celebrates a clean run", () => {

@@ -27,6 +27,7 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 		"symlinks",
 		"mcp",
 		"hooks",
+		"skills",
 	]);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "opencode")?.status,
@@ -38,7 +39,7 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 	);
 	assert.deepEqual(
 		coverage.clis.find((cli) => cli.id === "codex")?.checkedSurfaces,
-		["rules", "hooks-json"],
+		["rules", "hooks-json", "skills-local"],
 	);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "claude-code")?.status,

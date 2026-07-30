@@ -92,6 +92,25 @@ test("cli data table is well-formed", () => {
 				assert.ok(loc.hooksKey, `${label}: hooksKey required`);
 			}
 		}
+		if (cli.skills !== undefined) {
+			assert.ok(cli.skills.locations.length > 0, `${cli.id}: skills locations`);
+			assert.ok(
+				cli.skills.surface === undefined ||
+					cli.skills.surface === "skills" ||
+					cli.skills.surface === "skills-local",
+				`${cli.id}: bad skill surface`,
+			);
+			for (const loc of cli.skills.locations) {
+				assert.ok(
+					loc.scope === "project" || loc.scope === "user",
+					`${cli.id}: bad skill scope`,
+				);
+				assert.ok(loc.path, `${cli.id}: skill path required`);
+				if (loc.walkUp !== undefined) {
+					assert.equal(typeof loc.walkUp, "boolean", `${cli.id}: bad walkUp`);
+				}
+			}
+		}
 		for (const rule of cli.rules) {
 			const label = `${cli.id} ${rule.scope}`;
 			assert.ok(

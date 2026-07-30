@@ -45,6 +45,8 @@ tool error. Advisory warnings are reported without failing CI.
    poison the whole file (e.g. claude-code#45688), unknown events,
    missing scripts/binaries, missing exec bits, missing shebang
    interpreters.
+6. **Skills** — configured repo/user skill-root inventory, invalid manifests,
+   and same-name collisions across discovery roots.
 
 ## Output contract
 
@@ -57,6 +59,10 @@ JSON is the primary interface, built for agents to parse:
   "loadPaths": [
     { "cli": "opencode", "scope": "project",
       "files": [{ "path": "...", "loads": true, "reason": "..." }] }
+  ],
+  "skills": [
+    { "cli": "codex", "name": "deploy", "scope": "project",
+      "path": ".../SKILL.md" }
   ],
   "findings": [
     { "check": "shadowing", "kind": "shadowed", "path": "...",
@@ -75,7 +81,7 @@ through its own tools. The schema versions with the package version.
 
 Per-CLI knowledge lives in [`lib/data/clis.json`](lib/data/clis.json) as
 declarative data. Rule loading is checked for **opencode**, **Claude Code**,
-and **Codex**; MCP and hook coverage is listed separately in every report.
+and **Codex**; MCP, hook, and skill coverage is listed separately in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —
 wrong load paths reported confidently are worse than no tool.

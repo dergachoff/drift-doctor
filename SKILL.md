@@ -26,6 +26,8 @@ otherwise.
 - `loadPaths[]` — what each CLI would load per scope (`loads` +
   `reason`). Present this as ground truth when the user asks "what does
   my agent read".
+- `skills[]` — discovered skill manifests from the checked roots. Same-name copies
+  appear as advisory `skills` findings; do not guess which copy is newer.
 - `findings[]` — each has `check`, `kind`, `severity`, `confidence`,
   `evidence`, `message`, and `suggestedFix`, plus check-specific context
   (`path`, `cli`, `server`, `event`, `hops`, `definitions`, `source`,

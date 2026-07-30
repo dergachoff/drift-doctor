@@ -159,6 +159,7 @@
 		"sources": [
 			"https://learn.chatgpt.com/docs/agent-configuration/agents-md",
 			"https://learn.chatgpt.com/docs/hooks",
+			"https://learn.chatgpt.com/docs/build-skills",
 			"https://github.com/openai/codex/blob/main/scripts/install/install.sh"
 		],
 		"detect": {
@@ -197,6 +198,21 @@
 					"notes": "Inline hooks in ~/.codex/config.toml are not read yet."
 				}
 			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"walkUp": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills"
+				}
+			],
+			"notes": "User and repo authoring roots only. Disabled skills from config.toml and admin, system, and plugin skills are not read yet."
 		},
 		"rules": [
 			{

@@ -34,3 +34,23 @@ test("finding classification separates breakage from inferred drift", () => {
 		["warning", "inferred"],
 	);
 });
+
+test("skill collisions are advisory but confirmed", () => {
+	/** @type {import("../lib/report.js").Finding[]} */
+	const findings = [
+		{
+			check: "skills",
+			kind: "collision",
+			name: "deploy",
+			evidence: [{ path: "/repo/SKILL.md" }, { path: "/home/SKILL.md" }],
+			message: "same name",
+			suggestedFix: "choose one",
+		},
+	];
+
+	const [collision] = classifyFindings(findings);
+	assert.deepEqual(
+		[collision.severity, collision.confidence],
+		["warning", "confirmed"],
+	);
+});
