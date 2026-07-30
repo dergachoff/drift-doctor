@@ -544,3 +544,27 @@ test("Crush normalizes hook events and loads only nearest workspace hooks", () =
 	assert.equal(findings[0].kind, "missing-script");
 	assert.match(findings[0].command ?? "", /missing\.js/);
 });
+
+test("Goose discovers plugin hooks and resolves commands from the plugin root", () => {
+	const cwd = makeTree({
+		".agents/plugins/guard/hooks/hooks.json": JSON.stringify({
+			hooks: {
+				SessionStart: [{ hooks: [{ command: "./scripts/check.sh" }] }],
+				NotAGooseEvent: [],
+			},
+		}),
+		".agents/plugins/guard/scripts/check.sh": "#!/bin/sh\nexit 0\n",
+	});
+	chmodSync(join(cwd, ".agents/plugins/guard/scripts/check.sh"), 0o755);
+
+	const findings = checkHooks({
+		cwd,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "goose"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "unknown-event");
+	assert.equal(findings[0].event, "NotAGooseEvent");
+});

@@ -104,6 +104,68 @@ test("JSONC comments cannot join otherwise invalid tokens", () => {
 	assert.match(findings[0].message, /JSONC/);
 });
 
+test("Goose checks stdio and remote extensions in serde YAML", () => {
+	const homeDir = makeTree({
+		".config/goose/config.yaml": `GOOSE_PROVIDER: test
+extensions:
+  developer:
+    enabled: true
+    type: platform
+    name: developer
+  local:
+    enabled: true
+    type: stdio
+    name: local
+    cmd: node
+    args:
+    - --version
+    envs:
+      FLAG: |-
+        placeholder
+  remote:
+    enabled: true
+    type: streamable_http
+    name: remote
+    uri: https://example.test/mcp#fragment
+  off:
+    enabled: false
+    type: stdio
+    name: off
+    cmd: missing-disabled
+    args: []
+`,
+	});
+	const goose = loadClis().find((cli) => cli.id === "goose");
+	const resolved = goose ? resolveCliVersion(goose, "1.45.0") : null;
+
+	assert.deepEqual(
+		checkMcp({
+			cwd: makeTree({}),
+			homeDir,
+			clis: resolved ? [resolved] : [],
+			pathEnv: makeTree({ node: "" }),
+		}),
+		[],
+	);
+});
+
+test("malformed Goose extension YAML is a parse-error", () => {
+	const homeDir = makeTree({
+		".config/goose/config.yaml":
+			"extensions:\n  broken:\n    type: stdio\n      cmd: node\n",
+	});
+	const findings = checkMcp({
+		cwd: makeTree({}),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "goose"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "parse-error");
+	assert.match(findings[0].message, /YAML/);
+});
+
 test("project MCP configs can load through the Git root", () => {
 	const root = makeTree({
 		".git/HEAD": "ref: refs/heads/main",

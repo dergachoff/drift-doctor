@@ -421,6 +421,35 @@ test("target bootstrap recognizes Cline script hooks and cwd rules", () => {
 	assert.ok(ruleStep?.instruction.includes(join(cwd, "AGENTS.md")));
 });
 
+test("target bootstrap recognizes Goose YAML extensions", () => {
+	const cwd = makeTree({});
+	const homeDir = makeTree({
+		".config/goose/config.yaml": `extensions:
+  memory:
+    enabled: true
+    type: streamable_http
+    name: memory
+    uri: https://example.test/mcp
+`,
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ goose: "" }),
+		runVersion: () => " 1.45.0",
+		env: {},
+		targetId: "goose",
+	});
+	const mcp = report.bootstrap?.surfaces.find(
+		(surface) => surface.name === "mcp" && surface.scope === "user",
+	);
+
+	assert.equal(mcp?.state, "declared");
+	assert.deepEqual(mcp?.evidence, [
+		{ path: join(homeDir, ".config", "goose", "config.yaml") },
+	]);
+});
+
 test("target bootstrap reports Pi core surfaces and legacy hooks", () => {
 	const cwd = makeTree({
 		"AGENTS.md": "rules",

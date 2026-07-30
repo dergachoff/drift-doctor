@@ -277,3 +277,26 @@ test("Crush discovers global plus cwd and Git-root skills", () => {
 	]);
 	assert.deepEqual(result.findings, []);
 });
+
+test("Goose discovers recursive cwd and shared user skills", () => {
+	const cwd = makeTree({
+		".agents/skills/project/deep/SKILL.md":
+			"---\nname: project\ndescription: project skill\n---\n",
+		".goose/skills/invalid/SKILL.md": "---\ndescription: missing name\n---\n",
+	});
+	const homeDir = makeTree({
+		".agents/skills/global/SKILL.md": "---\nname: global\n---\n",
+	});
+	const result = inspectSkills({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "goose"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"global",
+		"project",
+	]);
+	assert.equal(result.findings.length, 1);
+	assert.equal(result.findings[0].kind, "invalid-manifest");
+});

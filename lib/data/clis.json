@@ -2055,5 +2055,183 @@
 				"notes": "CRUSH_GLOBAL_CONFIG and configured options.global_context_paths remain unknown."
 			}
 		]
+	},
+	{
+		"id": "goose",
+		"name": "Goose",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/aaif-goose/goose/releases/tag/v1.45.0",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/hints/load_hints.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/config/paths.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/config/base.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/config/extensions.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/agents/extension.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/skills/mod.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/hooks/mod.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/crates/goose/src/plugins/discovery.rs",
+			"https://github.com/aaif-goose/goose/blob/v1.45.0/documentation/docs/guides/context-engineering/hooks.md",
+			"https://docs.rs/etcetera/0.8.0/etcetera/app_strategy/struct.Windows.html"
+		],
+		"detect": {
+			"commands": ["goose"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.45.0"
+		},
+		"configHome": {
+			"env": "APPDATA",
+			"default": "~/AppData/Roaming"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": [".goosehints", "AGENTS.md"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Referenced files, gitignore filtering, dynamically loaded subdirectory hints, and configured CONTEXT_FILE_NAMES remain unknown. Outside Git only the working directory loads."
+			},
+			{
+				"scope": "user",
+				"filenames": [".goosehints", "AGENTS.md"],
+				"coLoad": true,
+				"baseDir": "~/.config/goose",
+				"platforms": ["darwin", "linux"]
+			},
+			{
+				"scope": "user",
+				"filenames": [".goosehints", "AGENTS.md"],
+				"coLoad": true,
+				"baseDir": "~/AppData/Roaming/Block/goose/config",
+				"platforms": ["win32"]
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.agents",
+				"notes": "GOOSE_PATH_ROOT and XDG_CONFIG_HOME relocation remain unknown."
+			}
+		],
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "/etc/goose/config.yaml",
+				"platforms": ["darwin", "linux"],
+				"format": "yaml",
+				"serversKey": "extensions",
+				"types": ["stdio", "streamable_http"],
+				"ignoredTypes": ["builtin", "platform", "frontend", "inline_python"],
+				"remoteKeys": ["uri"],
+				"commandStyle": "string-args",
+				"commandKey": "cmd",
+				"envKey": "envs"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/goose/config.yaml",
+				"platforms": ["darwin", "linux"],
+				"format": "yaml",
+				"serversKey": "extensions",
+				"types": ["stdio", "streamable_http"],
+				"ignoredTypes": ["builtin", "platform", "frontend", "inline_python"],
+				"remoteKeys": ["uri"],
+				"commandStyle": "string-args",
+				"commandKey": "cmd",
+				"envKey": "envs"
+			},
+			{
+				"scope": "user",
+				"path": "C:\\ProgramData\\goose\\config.yaml",
+				"platforms": ["win32"],
+				"format": "yaml",
+				"serversKey": "extensions",
+				"types": ["stdio", "streamable_http"],
+				"ignoredTypes": ["builtin", "platform", "frontend", "inline_python"],
+				"remoteKeys": ["uri"],
+				"commandStyle": "string-args",
+				"commandKey": "cmd",
+				"envKey": "envs"
+			},
+			{
+				"scope": "user",
+				"path": "~/AppData/Roaming/Block/goose/config/config.yaml",
+				"platforms": ["win32"],
+				"format": "yaml",
+				"serversKey": "extensions",
+				"types": ["stdio", "streamable_http"],
+				"ignoredTypes": ["builtin", "platform", "frontend", "inline_python"],
+				"remoteKeys": ["uri"],
+				"commandStyle": "string-args",
+				"commandKey": "cmd",
+				"envKey": "envs",
+				"notes": "GOOSE_PATH_ROOT, XDG_CONFIG_HOME, GOOSE_ADDITIONAL_CONFIG_FILES, and PROGRAMDATA relocation remain unknown. SSE entries are retained only for compatibility and do not provide a supported transport."
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"surface": "hooks",
+			"defaultCommandType": true,
+			"docsUrl": "https://github.com/aaif-goose/goose/blob/v1.45.0/documentation/docs/guides/context-engineering/hooks.md",
+			"events": [
+				"PreToolUse",
+				"PostToolUse",
+				"PostToolUseFailure",
+				"SessionStart",
+				"SessionEnd",
+				"UserPromptSubmit",
+				"BeforeReadFile",
+				"AfterFileEdit",
+				"BeforeShellExecution",
+				"AfterShellExecution",
+				"Stop"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".agents/plugins",
+					"childrenPath": "hooks/hooks.json",
+					"hooksKey": "hooks",
+					"commandBase": "plugin-root"
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/plugins",
+					"childrenPath": "hooks/hooks.json",
+					"hooksKey": "hooks",
+					"commandBase": "plugin-root",
+					"notes": "Plugin enablement settings, config.yaml plugin disablement, GOOSE_PATH_ROOT, and invalid matcher regexes remain unknown."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"locations": [
+				{ "scope": "project", "path": ".agents/skills", "recursive": true },
+				{ "scope": "project", "path": ".goose/skills", "recursive": true },
+				{ "scope": "project", "path": ".claude/skills", "recursive": true },
+				{ "scope": "user", "path": "~/.agents/skills", "recursive": true },
+				{
+					"scope": "user",
+					"path": "~/.config/goose/skills",
+					"recursive": true,
+					"platforms": ["darwin", "linux"]
+				},
+				{
+					"scope": "user",
+					"path": "~/AppData/Roaming/Block/goose/config/skills",
+					"recursive": true,
+					"platforms": ["win32"]
+				},
+				{ "scope": "user", "path": "~/.claude/skills", "recursive": true },
+				{
+					"scope": "user",
+					"path": "~/.config/agents/skills",
+					"recursive": true
+				}
+			],
+			"notes": "Project roots are working-directory scoped. The first same-name skill wins. Installed plugin skills, built-ins, GOOSE_PATH_ROOT, and XDG_CONFIG_HOME remain unknown. A manifest requires YAML frontmatter with a non-empty name; description may be empty."
+		}
 	}
 ]

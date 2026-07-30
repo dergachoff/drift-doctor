@@ -35,6 +35,7 @@ test("dangling symlink is flagged", () => {
 		"qwen-code",
 		"kilo-code",
 		"crush",
+		"goose",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

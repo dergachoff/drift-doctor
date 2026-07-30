@@ -389,6 +389,60 @@ test("XDG_CONFIG_HOME relocates Crush config, rules, and skills", () => {
 	);
 });
 
+test("platform-specific Goose locations select Windows or XDG paths", () => {
+	const goose = loadClis().filter((cli) => cli.id === "goose");
+	const common = {
+		clis: goose,
+		cwd: makeTree({}),
+		homeDir: makeTree({}),
+		env: {},
+	};
+	const windows = resolveAgentConfig({ ...common, platform: "win32" }).clis[0];
+	const linux = resolveAgentConfig({ ...common, platform: "linux" }).clis[0];
+	const redirected = resolveAgentConfig({
+		...common,
+		platform: "win32",
+		env: { APPDATA: "/redirected/appdata" },
+	}).clis[0];
+
+	assert.ok(
+		windows.mcp?.some((location) => location.path.includes("AppData/Roaming")),
+	);
+	assert.ok(
+		!windows.mcp?.some(
+			(location) => location.path === "~/.config/goose/config.yaml",
+		),
+	);
+	assert.ok(
+		linux.mcp?.some(
+			(location) => location.path === "~/.config/goose/config.yaml",
+		),
+	);
+	assert.ok(
+		!linux.mcp?.some((location) => location.path.includes("AppData/Roaming")),
+	);
+	assert.ok(
+		windows.rules.some((rule) => rule.baseDir?.includes("AppData/Roaming")),
+	);
+	assert.ok(!windows.rules.some((rule) => rule.baseDir === "~/.config/goose"));
+	assert.ok(
+		windows.skills?.locations.some((location) =>
+			location.path.includes("AppData/Roaming"),
+		),
+	);
+	assert.ok(
+		!windows.skills?.locations.some(
+			(location) => location.path === "~/.config/goose/skills",
+		),
+	);
+	assert.ok(
+		redirected.mcp?.some(
+			(location) =>
+				location.path === "/redirected/appdata/Block/goose/config/config.yaml",
+		),
+	);
+});
+
 test("QWEN_HOME expands relative and tilde paths", () => {
 	const cwd = makeTree({});
 	const homeDir = makeTree({});

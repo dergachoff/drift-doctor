@@ -133,6 +133,13 @@
 			"versionOutput": "crush version v0.87.0",
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "goose",
+			"command": "goose",
+			"versionOutput": " 1.45.0",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": []
 		}
 	]
 }

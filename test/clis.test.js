@@ -17,6 +17,26 @@ const WALK_UP_MODES = new Set([
 	"root",
 	"cwd",
 ]);
+const PLATFORMS = new Set([
+	"aix",
+	"android",
+	"darwin",
+	"freebsd",
+	"linux",
+	"openbsd",
+	"sunos",
+	"win32",
+]);
+
+/** @param {{ platforms?: string[] }} location @param {string} label */
+function assertPlatforms(location, label) {
+	assert.ok(
+		location.platforms === undefined ||
+			(location.platforms.length > 0 &&
+				location.platforms.every((platform) => PLATFORMS.has(platform))),
+		`${label}: bad platforms`,
+	);
+}
 
 test("cli data table is well-formed", () => {
 	const clis = loadClis();
@@ -106,9 +126,12 @@ test("cli data table is well-formed", () => {
 			);
 			assert.ok(loc.path, `${label}: path required`);
 			assert.ok(
-				loc.format === undefined || loc.format === "jsonc",
+				loc.format === undefined ||
+					loc.format === "jsonc" ||
+					loc.format === "yaml",
 				`${label}: bad format`,
 			);
+			assertPlatforms(loc, label);
 			assert.ok(
 				loc.walkUp === undefined ||
 					typeof loc.walkUp === "boolean" ||
@@ -134,6 +157,19 @@ test("cli data table is well-formed", () => {
 				loc.types === undefined ||
 					(Array.isArray(loc.types) && loc.types.length > 0),
 				`${label}: bad types`,
+			);
+			assert.ok(
+				loc.ignoredTypes === undefined ||
+					(Array.isArray(loc.ignoredTypes) && loc.ignoredTypes.length > 0),
+				`${label}: bad ignoredTypes`,
+			);
+			assert.ok(
+				loc.commandKey === undefined || Boolean(loc.commandKey),
+				`${label}: bad commandKey`,
+			);
+			assert.ok(
+				loc.envKey === undefined || Boolean(loc.envKey),
+				`${label}: bad envKey`,
 			);
 			assert.ok(
 				loc.disabledKey === undefined || Boolean(loc.disabledKey),
@@ -219,6 +255,7 @@ test("cli data table is well-formed", () => {
 					`${label}: bad scope`,
 				);
 				assert.ok(loc.path, `${label}: path required`);
+				assertPlatforms(loc, label);
 				assert.ok(
 					loc.extensions
 						? !loc.hooksKey && !loc.bareHooks && loc.directory
@@ -248,10 +285,21 @@ test("cli data table is well-formed", () => {
 					`${label}: bad location shape`,
 				);
 				assert.ok(
-					loc.commandBase === undefined || loc.commandBase === "config-dir",
+					loc.commandBase === undefined ||
+						loc.commandBase === "config-dir" ||
+						loc.commandBase === "plugin-root",
 					`${label}: bad commandBase`,
 				);
+				assert.ok(
+					loc.childrenPath === undefined || Boolean(loc.childrenPath),
+					`${label}: bad childrenPath`,
+				);
 			}
+			assert.ok(
+				cli.hooks.defaultCommandType === undefined ||
+					typeof cli.hooks.defaultCommandType === "boolean",
+				`${label}: bad default command type`,
+			);
 		}
 		if (cli.skills !== undefined) {
 			assert.ok(cli.skills.locations.length > 0, `${cli.id}: skills locations`);
@@ -284,6 +332,7 @@ test("cli data table is well-formed", () => {
 					`${cli.id}: bad skill scope`,
 				);
 				assert.ok(loc.path, `${cli.id}: skill path required`);
+				assertPlatforms(loc, `${cli.id}: skill location`);
 				assert.ok(
 					loc.root === undefined || loc.root === "git-root",
 					`${cli.id}: bad skill root`,
@@ -314,6 +363,7 @@ test("cli data table is well-formed", () => {
 				`${label}: bad scope`,
 			);
 			assert.ok(rule.filenames.length > 0, `${label}: filenames required`);
+			assertPlatforms(rule, label);
 			for (const filename of rule.filenames) {
 				assert.ok(filename, `${label}: empty filename`);
 			}

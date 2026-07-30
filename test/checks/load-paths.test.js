@@ -366,6 +366,44 @@ test("Cline loads immediate rule-directory files from the working directory", ()
 	);
 });
 
+test("Goose co-loads global and Git-root-to-cwd context files", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".goosehints": "root hints",
+		"AGENTS.md": "root agents",
+		"packages/AGENTS.md": "package agents",
+		"packages/app/.goosehints": "app hints",
+	});
+	const homeDir = makeTree({
+		".config/goose/.goosehints": "global hints",
+		".config/goose/AGENTS.md": "global agents",
+		".agents/AGENTS.md": "shared agents",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "goose"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "goose", "project").files.map(({ path }) => path),
+		[
+			join(root, ".goosehints"),
+			join(root, "AGENTS.md"),
+			join(root, "packages", "AGENTS.md"),
+			join(root, "packages", "app", ".goosehints"),
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "goose", "user").files.map(({ path }) => path),
+		[
+			join(homeDir, ".config", "goose", ".goosehints"),
+			join(homeDir, ".config", "goose", "AGENTS.md"),
+			join(homeDir, ".agents", "AGENTS.md"),
+		],
+	);
+});
+
 test("Cline still loads a legacy .clinerules file", () => {
 	const cwd = makeTree({ ".clinerules": "legacy rules" });
 	const files = pick(
