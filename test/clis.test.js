@@ -5,7 +5,7 @@ import { loadClis, resolveCliVersion } from "../lib/data/clis.js";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\//;
 const WALK_UP_LIMITS = new Set(["git-root", "fs-root", "unknown"]);
-const WALK_UP_MODES = new Set(["nearest", "concatenate", "root"]);
+const WALK_UP_MODES = new Set(["nearest", "concatenate", "root", "cwd"]);
 
 test("cli data table is well-formed", () => {
 	const clis = loadClis();
@@ -113,6 +113,15 @@ test("cli data table is well-formed", () => {
 				`${label}: bad disabledKey`,
 			);
 			assert.ok(
+				loc.definitionKey === undefined || Boolean(loc.definitionKey),
+				`${label}: bad definitionKey`,
+			);
+			assert.ok(
+				loc.definitionTypes === undefined ||
+					(loc.definitionKey && loc.definitionTypes.length > 0),
+				`${label}: definitionTypes need a definitionKey`,
+			);
+			assert.ok(
 				loc.commandStyle === "string-args" || loc.commandStyle === "array",
 				`${label}: bad commandStyle`,
 			);
@@ -173,8 +182,10 @@ test("cli data table is well-formed", () => {
 				);
 				assert.ok(loc.path, `${label}: path required`);
 				assert.ok(
-					Boolean(loc.hooksKey) !== Boolean(loc.bareHooks),
-					`${label}: exactly one hooksKey or bareHooks required`,
+					loc.extensions
+						? !loc.hooksKey && !loc.bareHooks && loc.directory
+						: Boolean(loc.hooksKey) !== Boolean(loc.bareHooks),
+					`${label}: script directories need extensions; JSON locations need exactly one hooksKey or bareHooks`,
 				);
 				assert.ok(
 					loc.root === undefined || loc.root === "git-root",
@@ -242,6 +253,19 @@ test("cli data table is well-formed", () => {
 					typeof rule.coLoad,
 					"boolean",
 					`${label}: coLoad must be boolean`,
+				);
+			}
+			if (rule.directory) {
+				assert.ok(
+					Array.isArray(rule.extensions) && rule.extensions.length > 0,
+					`${label}: directory rules need extensions`,
+				);
+			}
+			if (rule.acceptFile !== undefined) {
+				assert.equal(
+					rule.directory,
+					true,
+					`${label}: acceptFile needs directory`,
 				);
 			}
 			if (rule.skipEmpty !== undefined) {

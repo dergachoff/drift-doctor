@@ -234,3 +234,41 @@ test("Gemini and Antigravity recognize only their documented remote keys", () =>
 	assert.equal(findings[0].kind, "invalid-entry");
 	assert.equal(findings[0].server, "legacy");
 });
+
+test("Cline checks nested and legacy-flat MCP transports", () => {
+	const homeDir = makeTree({
+		".cline/data/settings/cline_mcp_settings.json": JSON.stringify({
+			mcpServers: {
+				nested: { transport: { type: "stdio", command: "missing-nested" } },
+				flat: { command: "missing-flat" },
+				remote: {
+					transport: { type: "streamableHttp", url: "https://example.com" },
+				},
+				off: {
+					transport: { type: "stdio", command: "missing-disabled" },
+					disabled: true,
+				},
+				broken: { transport: "stdio" },
+				missingType: { transport: { command: "node" } },
+				badType: { transport: { type: "bogus", command: "node" } },
+			},
+		}),
+	});
+	const findings = checkMcp({
+		cwd: makeTree({}),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "cline-cli"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(
+		findings.map(({ kind, server }) => [kind, server]).sort(),
+		[
+			["invalid-entry", "badType"],
+			["invalid-entry", "broken"],
+			["invalid-entry", "missingType"],
+			["missing-binary", "flat"],
+			["missing-binary", "nested"],
+		].sort(),
+	);
+});

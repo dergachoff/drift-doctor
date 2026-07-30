@@ -83,6 +83,13 @@
 				"skills-local"
 			],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "cline-cli",
+			"command": "cline",
+			"versionOutput": "3.0.47",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": []
 		}
 	]
 }

@@ -29,6 +29,7 @@ test("dangling symlink is flagged", () => {
 		"copilot-cli",
 		"vscode",
 		"antigravity-cli",
+		"cline-cli",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });
@@ -97,5 +98,17 @@ test("plain files are not findings", () => {
 		homeDir: EMPTY_HOME,
 		clis: loadClis(),
 	});
+	assert.deepEqual(findings, []);
+});
+
+test("cwd-only rules do not inspect a parent AGENTS.md", () => {
+	const root = makeTree({ ".git/HEAD": "", "nested/.keep": "" });
+	makeLinks(root, { "AGENTS.md": "missing-target.md" });
+	const findings = checkSymlinks({
+		cwd: join(root, "nested"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "cline-cli"),
+	});
+
 	assert.deepEqual(findings, []);
 });

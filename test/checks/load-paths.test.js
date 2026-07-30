@@ -333,3 +333,52 @@ test("Copilot combines hierarchical rules with only root GitHub instructions", (
 		],
 	);
 });
+
+test("Cline loads immediate rule-directory files from the working directory", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"packages/app/AGENTS.md": "workspace",
+		"packages/app/.clinerules/b.txt": "second",
+		"packages/app/.clinerules/a.md": "first",
+		"packages/app/.clinerules/hooks/ignored.md": "hook",
+		"packages/app/.cline/rules/c.markdown": "third",
+	});
+	const cwd = join(root, "packages", "app");
+	const cline = loadClis().filter((cli) => cli.id === "cline-cli");
+	const files = pick(
+		resolveLoadPaths({ cwd, homeDir: EMPTY_HOME, clis: cline }),
+		"cline-cli",
+		"project",
+	).files;
+
+	assert.deepEqual(
+		files.map(({ path }) => path),
+		[
+			join(cwd, "AGENTS.md"),
+			join(cwd, ".clinerules", "a.md"),
+			join(cwd, ".clinerules", "b.txt"),
+			join(cwd, ".cline", "rules", "c.markdown"),
+		],
+	);
+	assert.ok(
+		files.every(({ loads, reason }) => loads && reason === "working directory"),
+	);
+});
+
+test("Cline still loads a legacy .clinerules file", () => {
+	const cwd = makeTree({ ".clinerules": "legacy rules" });
+	const files = pick(
+		resolveLoadPaths({
+			cwd,
+			homeDir: EMPTY_HOME,
+			clis: loadClis().filter((cli) => cli.id === "cline-cli"),
+		}),
+		"cline-cli",
+		"project",
+	).files;
+
+	assert.deepEqual(
+		files.map(({ path }) => path),
+		[join(cwd, ".clinerules")],
+	);
+});

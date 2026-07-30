@@ -188,3 +188,39 @@ test("GEMINI_CLI_HOME relocates Gemini and shared agent user roots", () => {
 		userPaths.some((path) => path?.endsWith(join(".agents", "skills"))),
 	);
 });
+
+test("CLINE_DIR relocates only Cline-owned user surfaces", () => {
+	const configHome = makeTree({});
+	const homeDir = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "cline-cli"),
+		cwd: makeTree({}),
+		homeDir,
+		env: { CLINE_DIR: configHome },
+	});
+	const cline = result.clis[0];
+
+	assert.equal(
+		cline.rules.find((rule) => rule.baseDir === configHome)?.filenames[0],
+		"rules",
+	);
+	assert.equal(
+		cline.mcp?.[0].path,
+		join(configHome, "data", "settings", "cline_mcp_settings.json"),
+	);
+	assert.ok(
+		cline.hooks?.locations.some(
+			(location) => location.path === join(configHome, "hooks"),
+		),
+	);
+	assert.ok(
+		cline.skills?.locations.some(
+			(location) => location.path === join(configHome, "skills"),
+		),
+	);
+	assert.ok(
+		cline.skills?.locations.some(
+			(location) => location.path === "~/.agents/skills",
+		),
+	);
+});

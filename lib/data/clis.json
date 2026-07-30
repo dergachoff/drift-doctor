@@ -961,5 +961,195 @@
 				"baseDir": "~/.gemini"
 			}
 		]
+	},
+	{
+		"id": "cline-cli",
+		"name": "Cline CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/cline/cline/releases/tag/cli-v3.0.47",
+			"https://github.com/cline/cline/blob/cli-v3.0.47/sdk/packages/shared/src/storage/paths.ts",
+			"https://github.com/cline/cline/blob/cli-v3.0.47/sdk/packages/core/src/extensions/config/user-instruction-config-loader.ts",
+			"https://github.com/cline/cline/blob/cli-v3.0.47/sdk/packages/core/src/hooks/hook-file-config.ts",
+			"https://github.com/cline/cline/blob/cli-v3.0.47/sdk/packages/core/src/hooks/hook-file-hooks.ts",
+			"https://github.com/cline/cline/blob/cli-v3.0.47/sdk/packages/core/src/extensions/mcp/config-loader.ts"
+		],
+		"detect": {
+			"commands": ["cline"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "3.0.47"
+		},
+		"configHome": { "env": "CLINE_DIR", "default": "~/.cline" },
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "~/.cline/data/settings/cline_mcp_settings.json",
+				"serversKey": "mcpServers",
+				"definitionKey": "transport",
+				"definitionTypes": ["stdio", "sse", "streamableHttp"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args",
+				"notes": "CLINE_DATA_DIR, CLINE_MCP_SETTINGS_PATH, and invocation-specific overrides remain unknown."
+			}
+		],
+		"hooks": {
+			"shape": "commands",
+			"caseInsensitiveEvents": true,
+			"events": [
+				"TaskStart",
+				"TaskResume",
+				"TaskCancel",
+				"TaskComplete",
+				"TaskError",
+				"PreToolUse",
+				"PostToolUse",
+				"UserPromptSubmit",
+				"SessionShutdown"
+			],
+			"docsUrl": "https://github.com/cline/cline/blob/cli-v3.0.47/sdk/packages/core/src/hooks/hook-file-config.ts",
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".clinerules/hooks",
+					"directory": true,
+					"extensions": [
+						"",
+						".sh",
+						".bash",
+						".zsh",
+						".js",
+						".mjs",
+						".cjs",
+						".ts",
+						".mts",
+						".cts",
+						".py",
+						".ps1"
+					]
+				},
+				{
+					"scope": "project",
+					"path": ".cline/hooks",
+					"directory": true,
+					"extensions": [
+						"",
+						".sh",
+						".bash",
+						".zsh",
+						".js",
+						".mjs",
+						".cjs",
+						".ts",
+						".mts",
+						".cts",
+						".py",
+						".ps1"
+					]
+				},
+				{
+					"scope": "user",
+					"path": "~/.cline/hooks",
+					"directory": true,
+					"extensions": [
+						"",
+						".sh",
+						".bash",
+						".zsh",
+						".js",
+						".mjs",
+						".cjs",
+						".ts",
+						".mts",
+						".cts",
+						".py",
+						".ps1"
+					]
+				},
+				{
+					"scope": "user",
+					"path": "~/Documents/Cline/Hooks",
+					"directory": true,
+					"extensions": [
+						"",
+						".sh",
+						".bash",
+						".zsh",
+						".js",
+						".mjs",
+						".cjs",
+						".ts",
+						".mts",
+						".cts",
+						".py",
+						".ps1"
+					],
+					"notes": "CLINE_HOOKS_DIR and --hooks-dir add invocation-specific roots that are not modeled."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"nameFallback": "directory",
+			"manifestEnabled": true,
+			"locations": [
+				{ "scope": "project", "path": ".clinerules/skills" },
+				{ "scope": "project", "path": ".cline/skills" },
+				{ "scope": "project", "path": ".agents/skills" },
+				{ "scope": "user", "path": "~/.cline/skills" },
+				{ "scope": "user", "path": "~/.agents/skills" }
+			],
+			"notes": "Later roots win same-name collisions. Managed plugin skills and parse failures remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md"],
+				"coLoad": true,
+				"walkUp": { "limit": "unknown", "mode": "cwd" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".clinerules"],
+				"directory": true,
+				"acceptFile": true,
+				"extensions": [".md", ".markdown", ".txt"],
+				"coLoad": true,
+				"walkUp": { "limit": "unknown", "mode": "cwd" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".cline/rules"],
+				"directory": true,
+				"extensions": [".md", ".markdown", ".txt"],
+				"coLoad": true,
+				"walkUp": { "limit": "unknown", "mode": "cwd" }
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.agents",
+				"coLoad": true
+			},
+			{
+				"scope": "user",
+				"filenames": ["rules"],
+				"directory": true,
+				"extensions": [".md", ".markdown", ".txt"],
+				"baseDir": "~/.cline",
+				"coLoad": true
+			},
+			{
+				"scope": "user",
+				"filenames": ["Rules"],
+				"directory": true,
+				"extensions": [".md", ".markdown", ".txt"],
+				"baseDir": "~/Documents/Cline",
+				"coLoad": true,
+				"notes": "Same-name rule precedence, disabled frontmatter, and managed plugin rules remain unknown."
+			}
+		]
 	}
 ]

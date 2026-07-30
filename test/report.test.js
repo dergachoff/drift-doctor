@@ -392,6 +392,35 @@ test("target bootstrap recognizes Antigravity bare hook declarations", () => {
 	]);
 });
 
+test("target bootstrap recognizes Cline script hooks and cwd rules", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "shared root rules",
+		"nested/.cline/hooks/TaskStart.js": "process.exit(0)",
+	});
+	const cwd = join(root, "nested");
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ cline: "", opencode: "", node: "" }),
+		runVersion: (path) => (basename(path) === "cline" ? "3.0.47" : "1.18.9"),
+		env: {},
+		targetId: "cline-cli",
+	});
+	const hooks = report.bootstrap?.surfaces.find(
+		(surface) => surface.name === "hooks" && surface.scope === "project",
+	);
+	const ruleStep = report.bootstrap?.steps.find(
+		(step) => step.action === "configure" && step.surface === "rules",
+	);
+
+	assert.equal(hooks?.state, "declared");
+	assert.deepEqual(hooks?.evidence, [
+		{ path: join(cwd, ".cline", "hooks", "TaskStart.js") },
+	]);
+	assert.ok(ruleStep?.instruction.includes(join(cwd, "AGENTS.md")));
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

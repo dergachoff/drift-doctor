@@ -7,6 +7,7 @@ import {
 	checkHooks,
 	flatHookCommand,
 	hookCommand,
+	hookFileCommand,
 } from "../../lib/checks/hooks.js";
 import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
@@ -428,4 +429,40 @@ test("Antigravity rejects malformed named hooks", () => {
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "invalid-entry");
 	assert.equal(findings[0].evidence[0].pointer, "/broken");
+});
+
+test("Cline script-hook directories check events and inferred interpreters", () => {
+	const cwd = makeTree({
+		".clinerules/hooks/pretooluse.JS": "process.exit(0)",
+		".cline/hooks/FakeEvent.py": "print('ignored')",
+		".cline/hooks/README.md": "ignored extension",
+	});
+	const pathEnv = makeTree({ node: "" });
+	const findings = checkHooks({
+		cwd,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "cline-cli"),
+		pathEnv,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "unknown-event");
+	assert.equal(findings[0].event, "FakeEvent");
+	assert.equal(
+		findings[0].evidence[0].path,
+		join(cwd, ".cline/hooks/FakeEvent.py"),
+	);
+});
+
+test("Cline hook command inference is platform-aware", () => {
+	assert.deepEqual(hookFileCommand("C:\\hooks\\PreToolUse.py", "win32"), [
+		"py",
+		"-3",
+		"C:\\hooks\\PreToolUse.py",
+	]);
+	assert.deepEqual(hookFileCommand("C:\\hooks\\PreToolUse.ps1", "win32"), [
+		"powershell",
+		"-File",
+		"C:\\hooks\\PreToolUse.ps1",
+	]);
 });

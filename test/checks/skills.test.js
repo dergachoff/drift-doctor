@@ -103,3 +103,22 @@ test("discovers OMP native project and user skills", () => {
 	assert.equal(result.findings.length, 1);
 	assert.equal(result.findings[0].name, "broken");
 });
+
+test("Cline skips skills disabled by either supported frontmatter key", () => {
+	const cwd = makeTree({
+		".clinerules/skills/on/SKILL.md": "---\nname: on\n---\nbody\n",
+		".cline/skills/off/SKILL.md": "---\nname: off\ndisabled: true\n---\nbody\n",
+		".agents/skills/legacy-off/SKILL.md":
+			"---\nname: legacy-off\nenabled: false\n---\nbody\n",
+	});
+	const result = inspectSkills({
+		cwd,
+		homeDir: makeTree({}),
+		clis: loadClis().filter((cli) => cli.id === "cline-cli"),
+	});
+
+	assert.deepEqual(
+		result.skills.map(({ name }) => name),
+		["on"],
+	);
+});
