@@ -10,7 +10,13 @@ const WALK_UP_LIMITS = new Set([
 	"fs-root",
 	"unknown",
 ]);
-const WALK_UP_MODES = new Set(["nearest", "concatenate", "root", "cwd"]);
+const WALK_UP_MODES = new Set([
+	"nearest",
+	"concatenate",
+	"filename-major",
+	"root",
+	"cwd",
+]);
 
 test("cli data table is well-formed", () => {
 	const clis = loadClis();
@@ -99,6 +105,14 @@ test("cli data table is well-formed", () => {
 				`${label}: bad scope`,
 			);
 			assert.ok(loc.path, `${label}: path required`);
+			assert.ok(
+				loc.format === undefined || loc.format === "jsonc",
+				`${label}: bad format`,
+			);
+			assert.ok(
+				loc.walkUp === undefined || typeof loc.walkUp === "boolean",
+				`${label}: bad walkUp`,
+			);
 			assert.ok(
 				loc.root === undefined || loc.root === "git-root",
 				`${label}: bad root`,
@@ -230,7 +244,8 @@ test("cli data table is well-formed", () => {
 			);
 			assert.ok(
 				cli.skills.collision === undefined ||
-					cli.skills.collision === "first-wins",
+					cli.skills.collision === "first-wins" ||
+					cli.skills.collision === "last-wins",
 				`${cli.id}: bad skill collision behavior`,
 			);
 			assert.ok(

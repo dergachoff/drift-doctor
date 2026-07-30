@@ -561,6 +561,29 @@ test("target bootstrap reports Qwen Code surfaces", () => {
 	);
 });
 
+test("target bootstrap names each Roo migration surface", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ kilo: "" }),
+		runVersion: () => "7.4.17",
+		env: {},
+		targetId: "kilo-code",
+	});
+
+	assert.deepEqual(
+		report.bootstrap?.surfaces
+			.filter(({ state }) => state === "unsupported")
+			.map(({ name, coverage }) => ({ name, coverage })),
+		[
+			{ name: "rules", coverage: "rules-roo" },
+			{ name: "mcp", coverage: "mcp-roo" },
+			{ name: "skills", coverage: "skills-roo" },
+		],
+	);
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

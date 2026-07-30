@@ -223,3 +223,30 @@ test("Qwen discovers fixed-layout Qwen and shared agent skills", () => {
 	);
 	assert.deepEqual(result.findings, []);
 });
+
+test("Kilo discovers portable and Kilo skills through the Git root", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".agents/skills/portable/SKILL.md": "---\nname: portable\n---\n",
+		".kilo/skill/canonical/SKILL.md": "---\nname: canonical\n---\n",
+		"packages/.kilocode/skills/legacy/deep/SKILL.md":
+			"---\nname: legacy\n---\n",
+		"packages/app/.keep": "",
+	});
+	const homeDir = makeTree({
+		".kilo/skills/user/SKILL.md": "---\nname: user\n---\n",
+	});
+	const result = inspectSkills({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kilo-code"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"canonical",
+		"legacy",
+		"portable",
+		"user",
+	]);
+	assert.deepEqual(result.findings, []);
+});

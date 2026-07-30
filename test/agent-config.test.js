@@ -319,6 +319,42 @@ test("QWEN_HOME relocates Qwen user surfaces except shared agent skills", () => 
 	);
 });
 
+test("XDG_CONFIG_HOME relocates only Kilo's XDG user config", () => {
+	const configHome = makeTree({});
+	const homeDir = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "kilo-code"),
+		cwd: makeTree({}),
+		homeDir,
+		env: { XDG_CONFIG_HOME: configHome },
+	});
+	const kilo = result.clis[0];
+
+	assert.equal(
+		kilo.rules.find((rule) => rule.baseDir?.endsWith("kilo"))?.baseDir,
+		join(configHome, "kilo"),
+	);
+	assert.ok(
+		kilo.mcp?.some(
+			(location) => location.path === join(configHome, "kilo", "kilo.jsonc"),
+		),
+	);
+	assert.ok(
+		kilo.skills?.locations.some(
+			(location) => location.path === join(configHome, "kilo", "skills"),
+		),
+	);
+	assert.ok(
+		kilo.skills?.locations.some(
+			(location) => location.path === "~/.kilo/skills",
+		),
+	);
+	assert.deepEqual(
+		kilo.rules.find((rule) => rule.baseDir === "~/.claude")?.onlyWhen?.absent,
+		[join(configHome, "kilo", "AGENTS.md")],
+	);
+});
+
 test("QWEN_HOME expands relative and tilde paths", () => {
 	const cwd = makeTree({});
 	const homeDir = makeTree({});

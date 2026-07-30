@@ -119,6 +119,13 @@
 			"versionOutput": "0.21.1",
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "kilo-code",
+			"command": "kilo",
+			"versionOutput": "7.4.17",
+			"checkedSurfaces": ["rules-core", "mcp-native", "skills-local"],
+			"unsupportedSurfaces": ["rules-roo", "mcp-roo", "skills-roo"]
 		}
 	]
 }

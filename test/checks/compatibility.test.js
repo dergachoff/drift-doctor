@@ -66,3 +66,33 @@ test("Pi legacy hooks resolve from cwd and its relocated user directory", () => 
 	]);
 	assert.match(findings[0].suggestedFix, /extensions/);
 });
+
+test("Kilo reports Roo configuration that its migrators ignore", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".roo/rules/main.md": "rules",
+		".roo/mcp.json": "{}",
+		"packages/app/.keep": "",
+	});
+	const homeDir = makeTree({ ".roo/skills/review/SKILL.md": "skill" });
+	const findings = checkCompatibility({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kilo-code"),
+	});
+
+	assert.deepEqual(
+		findings.map(({ surface }) => surface),
+		["rules-roo", "mcp-roo", "skills-roo"],
+	);
+	assert.deepEqual(findings[0].evidence, [
+		{ path: join(root, ".roo", "rules") },
+	]);
+	assert.deepEqual(findings[1].evidence, [
+		{ path: join(root, ".roo", "mcp.json") },
+	]);
+	assert.deepEqual(findings[2].evidence, [
+		{ path: join(homeDir, ".roo", "skills") },
+	]);
+	assert.match(findings[0].suggestedFix, /AGENTS\.md/);
+});

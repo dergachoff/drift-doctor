@@ -33,6 +33,7 @@ test("dangling symlink is flagged", () => {
 		"pi",
 		"kiro-cli",
 		"qwen-code",
+		"kilo-code",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

@@ -1465,5 +1465,375 @@
 				"baseDir": "~/.qwen"
 			}
 		]
+	},
+	{
+		"id": "kilo-code",
+		"name": "Kilo Code",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/Kilo-Org/kilocode/releases/tag/v7.4.17",
+			"https://github.com/Kilo-Org/kilocode/blob/v7.4.17/packages/core/src/global.ts",
+			"https://github.com/Kilo-Org/kilocode/blob/v7.4.17/packages/opencode/src/config/config.ts",
+			"https://github.com/Kilo-Org/kilocode/blob/v7.4.17/packages/opencode/src/session/instruction.ts",
+			"https://github.com/Kilo-Org/kilocode/blob/v7.4.17/packages/opencode/src/skill/index.ts",
+			"https://github.com/Kilo-Org/kilocode/blob/v7.4.17/packages/opencode/src/kilocode/rules-migrator.ts",
+			"https://github.com/Kilo-Org/kilocode/blob/v7.4.17/packages/opencode/src/kilocode/mcp-migrator.ts",
+			"https://github.com/RooCodeInc/Roo-Code",
+			"https://github.com/RooCodeInc/Roo-Code/releases/tag/cli-v0.1.17",
+			"https://github.com/RooCodeInc/Roo-Code/blob/cli-v0.1.17/src/services/skills/SkillsManager.ts",
+			"https://github.com/RooCodeInc/Roo-Code/blob/cli-v0.1.17/src/services/marketplace/MarketplaceManager.ts",
+			"https://github.com/RooCodeInc/Roo-Code/blob/cli-v0.1.17/src/services/command/built-in-commands.ts"
+		],
+		"detect": {
+			"commands": ["kilo", "kilocode"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "7.4.17"
+		},
+		"configHome": {
+			"env": "XDG_CONFIG_HOME",
+			"default": "~/.config"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "~/.config/kilo/config.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/kilo/kilo.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/kilo/kilo.jsonc",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/kilo/opencode.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/kilo/opencode.jsonc",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array",
+				"notes": "KILO_CONFIG, KILO_CONFIG_CONTENT, KILO_CONFIG_DIR, cloud config, and editor-only global MCP migration require invocation attestation and remain unknown."
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilocode/kilo.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilocode/kilo.jsonc",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilocode/opencode.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilocode/opencode.jsonc",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilo/kilo.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilo/kilo.jsonc",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilo/opencode.json",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.kilo/opencode.jsonc",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": "kilo.json",
+				"walkUp": true,
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": "kilo.jsonc",
+				"walkUp": true,
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": "opencode.json",
+				"walkUp": true,
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": "opencode.jsonc",
+				"walkUp": true,
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilo/kilo.json",
+				"walkUp": true,
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilo/kilo.jsonc",
+				"walkUp": true,
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilo/opencode.json",
+				"walkUp": true,
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilo/opencode.jsonc",
+				"walkUp": true,
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilocode/kilo.json",
+				"walkUp": true,
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilocode/kilo.jsonc",
+				"walkUp": true,
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilocode/opencode.json",
+				"walkUp": true,
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilocode/opencode.jsonc",
+				"walkUp": true,
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".kilocode/mcp.json",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".kilo/mcp.json",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			}
+		],
+		"unsupportedConfigs": [
+			{
+				"surface": "rules-roo",
+				"locations": [
+					{ "scope": "project", "path": ".roo/rules", "root": "git-root" },
+					{ "scope": "project", "path": ".roorules", "root": "git-root" },
+					{ "scope": "project", "path": ".roomodes", "root": "git-root" },
+					{ "scope": "user", "path": "~/.roo/rules" }
+				],
+				"reason": "Kilo's migration layer supports Kilo and legacy Kilocode rules, not Roo rules or modes.",
+				"suggestedFix": "Move portable rules to AGENTS.md and migrate mode-specific behavior to Kilo before removing the Roo files."
+			},
+			{
+				"surface": "mcp-roo",
+				"locations": [
+					{ "scope": "project", "path": ".roo/mcp.json", "root": "git-root" }
+				],
+				"reason": "Kilo migrates .kilo and legacy .kilocode MCP files, not Roo's project MCP file.",
+				"suggestedFix": "Move each Roo MCP server into kilo.json or .kilo/mcp.json, preserving secret references rather than copying secret values."
+			},
+			{
+				"surface": "skills-roo",
+				"locations": [
+					{ "scope": "project", "path": ".roo/skills", "root": "git-root" },
+					{ "scope": "user", "path": "~/.roo/skills" }
+				],
+				"reason": "Kilo discovers .agents, .claude, .kilo, and legacy .kilocode skills, not Roo skill roots.",
+				"suggestedFix": "Move portable skills to .agents/skills and Kilo-only skills to .kilo/skills, then verify names and precedence before removing the Roo copies."
+			}
+		],
+		"skills": {
+			"surface": "skills-local",
+			"collision": "last-wins",
+			"locations": [
+				{ "scope": "user", "path": "~/.claude/skills", "recursive": true },
+				{ "scope": "user", "path": "~/.agents/skills", "recursive": true },
+				{ "scope": "user", "path": "~/.config/kilo/skill", "recursive": true },
+				{ "scope": "user", "path": "~/.config/kilo/skills", "recursive": true },
+				{ "scope": "user", "path": "~/.kilocode/skill", "recursive": true },
+				{ "scope": "user", "path": "~/.kilocode/skills", "recursive": true },
+				{ "scope": "user", "path": "~/.kilo/skill", "recursive": true },
+				{ "scope": "user", "path": "~/.kilo/skills", "recursive": true },
+				{
+					"scope": "project",
+					"path": ".claude/skills",
+					"walkUp": true,
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"walkUp": true,
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".kilocode/skill",
+					"walkUp": true,
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".kilocode/skills",
+					"walkUp": true,
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".kilo/skill",
+					"walkUp": true,
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".kilo/skills",
+					"walkUp": true,
+					"recursive": true
+				}
+			],
+			"notes": "Later discoveries override same-name earlier skills. Configured paths and URLs, feature-disable flags, primary-worktree fallback, KILO_CONFIG_DIR, built-ins, and editor storage remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", "CLAUDE.md", "CONTEXT.md"],
+				"walkUp": { "limit": "git-root", "mode": "filename-major" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".kilo/rules", ".kilocode/rules"],
+				"directory": true,
+				"extensions": [".md"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "cwd" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".kilocoderules"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "cwd" },
+				"notes": "Configured instruction paths and URLs, dynamic subdirectory rules, mode-specific migration, disable flags, and same-basename precedence across rules directories remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.config/kilo"
+			},
+			{
+				"scope": "user",
+				"filenames": ["CLAUDE.md"],
+				"baseDir": "~/.claude",
+				"onlyWhen": { "absent": ["~/.config/kilo/AGENTS.md"] }
+			},
+			{
+				"scope": "user",
+				"filenames": [".kilo/rules", ".kilocode/rules"],
+				"directory": true,
+				"extensions": [".md"],
+				"coLoad": true,
+				"baseDir": "~"
+			}
+		]
 	}
 ]

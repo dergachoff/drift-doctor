@@ -26,6 +26,125 @@ test("invalid JSON config is a parse-error finding", () => {
 	assert.equal(findings[0].path, join(cwd, "opencode.json"));
 });
 
+test("JSONC config accepts comments and trailing commas", () => {
+	const cwd = makeTree({
+		"kilo.jsonc": `{
+			// local server
+			"mcp": {
+				"ok": { "type": "local", "command": ["node", "https://example.com/*"], }, // trailing comment
+			},
+		}`,
+	});
+	/** @type {import("../../lib/data/clis.js").CliEntry} */
+	const cli = {
+		id: "jsonc-test",
+		name: "JSONC test",
+		verified: "2026-07-30",
+		sources: ["https://example.com"],
+		detect: {
+			commands: ["jsonc-test"],
+			versionArgs: ["--version"],
+			verifiedVersion: "1",
+		},
+		rules: [],
+		mcp: [
+			{
+				scope: "project",
+				path: "kilo.jsonc",
+				serversKey: "mcp",
+				commandStyle: "array",
+				format: "jsonc",
+			},
+		],
+	};
+
+	assert.deepEqual(
+		checkMcp({
+			cwd,
+			homeDir: EMPTY_HOME,
+			clis: [cli],
+			pathEnv: makeTree({ node: "" }),
+		}),
+		[],
+	);
+});
+
+test("JSONC comments cannot join otherwise invalid tokens", () => {
+	const cwd = makeTree({ "kilo.jsonc": '{ "mcp": 1/* comment */2 }' });
+	/** @type {import("../../lib/data/clis.js").CliEntry} */
+	const cli = {
+		id: "jsonc-invalid-test",
+		name: "JSONC invalid test",
+		verified: "2026-07-30",
+		sources: ["https://example.com"],
+		detect: {
+			commands: ["jsonc-invalid-test"],
+			versionArgs: ["--version"],
+			verifiedVersion: "1",
+		},
+		rules: [],
+		mcp: [
+			{
+				scope: "project",
+				path: "kilo.jsonc",
+				serversKey: "mcp",
+				commandStyle: "array",
+				format: "jsonc",
+			},
+		],
+	};
+	const findings = checkMcp({
+		cwd,
+		homeDir: EMPTY_HOME,
+		clis: [cli],
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings[0].kind, "parse-error");
+	assert.match(findings[0].message, /JSONC/);
+});
+
+test("project MCP configs can load through the Git root", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"kilo.json": JSON.stringify({
+			mcp: { broken: { type: "local", command: ["missing-kilo-server"] } },
+		}),
+		"packages/app/.keep": "",
+	});
+	/** @type {import("../../lib/data/clis.js").CliEntry} */
+	const cli = {
+		id: "walk-up-test",
+		name: "walk-up test",
+		verified: "2026-07-30",
+		sources: ["https://example.com"],
+		detect: {
+			commands: ["walk-up-test"],
+			versionArgs: ["--version"],
+			verifiedVersion: "1",
+		},
+		rules: [],
+		mcp: [
+			{
+				scope: "project",
+				path: "kilo.json",
+				serversKey: "mcp",
+				commandStyle: "array",
+				walkUp: true,
+			},
+		],
+	};
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: [cli],
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].path, join(root, "kilo.json"));
+});
+
 test("command not on PATH is flagged; command on PATH is not", () => {
 	const binDir = makeTree({ "real-bin": "" });
 	const cwd = makeTree({
@@ -314,4 +433,34 @@ test("Qwen checks workspace-root MCP with stdio and remote transports", () => {
 	});
 
 	assert.deepEqual(findings, []);
+});
+
+test("Kilo checks JSONC walk-up and legacy project MCP", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"kilo.jsonc": `{
+			"mcp": {
+				"modern": { "type": "local", "command": ["node", "server.js"], },
+				"remote": { "type": "remote", "url": "https://example.com/mcp" },
+			},
+		}`,
+		"packages/app/.kilo/mcp.json": JSON.stringify({
+			mcpServers: {
+				legacy: { command: "missing-kilo-server" },
+				off: { command: "also-missing", disabled: true },
+			},
+		}),
+		"packages/app/.keep": "",
+	});
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "kilo-code"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(
+		findings.map(({ kind, server }) => [kind, server]),
+		[["missing-binary", "legacy"]],
+	);
 });

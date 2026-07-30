@@ -497,3 +497,51 @@ test("Qwen co-loads hierarchical, local, and global instruction files", () => {
 		],
 	);
 });
+
+test("Kilo loads the first instruction filename across ancestors and migrated rules", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "root agents",
+		"CLAUDE.md": "masked root claude",
+		"packages/AGENTS.md": "package agents",
+		"packages/app/CLAUDE.md": "masked nested claude",
+		"packages/app/.kilo/rules/a.md": "canonical rules",
+		"packages/app/.kilocode/rules/b.md": "legacy rules",
+		"packages/app/.kilocoderules": "legacy file",
+	});
+	const homeDir = makeTree({
+		".config/kilo/AGENTS.md": "global agents",
+		".claude/CLAUDE.md": "masked global claude",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kilo-code"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "kilo-code", "project").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(root, "packages", "app", "CLAUDE.md"), false],
+			[join(root, "packages", "AGENTS.md"), true],
+			[join(root, "AGENTS.md"), true],
+			[join(root, "CLAUDE.md"), false],
+			[join(root, "packages", "app", ".kilo", "rules", "a.md"), true],
+			[join(root, "packages", "app", ".kilocode", "rules", "b.md"), true],
+			[join(root, "packages", "app", ".kilocoderules"), true],
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "kilo-code", "user").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(homeDir, ".config", "kilo", "AGENTS.md"), true],
+			[join(homeDir, ".claude", "CLAUDE.md"), false],
+		],
+	);
+});
