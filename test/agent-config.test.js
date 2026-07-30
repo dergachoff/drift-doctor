@@ -552,3 +552,37 @@ test("QWEN_HOME expands relative and tilde paths", () => {
 		);
 	}
 });
+
+test("KIMI_CODE_HOME relocates Kimi wiring while portable paths stay under OS home", () => {
+	const cwd = makeTree({});
+	const homeDir = makeTree({});
+	const custom = join(cwd, "custom-kimi");
+	const [windows] = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+		cwd,
+		homeDir,
+		env: {},
+		platform: "win32",
+	}).clis;
+	const [redirected] = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+		cwd,
+		homeDir,
+		env: { KIMI_CODE_HOME: "custom-kimi" },
+		platform: "win32",
+	}).clis;
+
+	assert.equal(windows.rules[0].baseDir, join(homeDir, ".kimi-code"));
+	assert.equal(redirected.rules[0].baseDir, custom);
+	assert.equal(redirected.rules[1].baseDir, "~/.agents");
+	assert.equal(redirected.mcp?.[0].path, join(custom, "mcp.json"));
+	assert.equal(redirected.skills?.locations[2].path, join(custom, "skills"));
+	assert.equal(
+		redirected.unknownConfigs?.[0].locations[0].path,
+		join(custom, "config.toml"),
+	);
+	assert.equal(
+		redirected.unsupportedConfigs?.[0].locations[0].path,
+		join(custom, "mcp.migrated-from-kimi-cli.json"),
+	);
+});

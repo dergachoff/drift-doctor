@@ -69,6 +69,10 @@ test("cli data table is well-formed", () => {
 				`${cli.id}: source must be a URL: ${source}`,
 			);
 		}
+		assert.ok(
+			cli.mcpCollision === undefined || cli.mcpCollision === "last-wins",
+			`${cli.id}: bad MCP collision policy`,
+		);
 
 		assert.ok(cli.detect.commands.length > 0, `${cli.id}: command required`);
 		if (cli.configHome !== undefined) {
@@ -180,6 +184,10 @@ test("cli data table is well-formed", () => {
 				`${label}: bad types`,
 			);
 			assert.ok(
+				loc.typeKey === undefined || Boolean(loc.typeKey),
+				`${label}: bad typeKey`,
+			);
+			assert.ok(
 				loc.ignoredTypes === undefined ||
 					(Array.isArray(loc.ignoredTypes) && loc.ignoredTypes.length > 0),
 				`${label}: bad ignoredTypes`,
@@ -221,6 +229,10 @@ test("cli data table is well-formed", () => {
 				loc.commandStyle === "string-args" || loc.commandStyle === "array",
 				`${label}: bad commandStyle`,
 			);
+			assert.ok(
+				loc.commandBase === undefined || loc.commandBase === "config-dir",
+				`${label}: bad commandBase`,
+			);
 		}
 		for (const config of cli.unsupportedConfigs ?? []) {
 			const label = `${cli.id} unsupported ${config.surface}`;
@@ -240,6 +252,20 @@ test("cli data table is well-formed", () => {
 						loc.root === "git-root",
 					`${label}: bad root`,
 				);
+			}
+		}
+		for (const config of cli.unknownConfigs ?? []) {
+			const label = `${cli.id} unknown ${config.surface}`;
+			assert.ok(config.surface, `${label}: surface required`);
+			assert.ok(config.locations.length > 0, `${label}: locations required`);
+			assert.ok(config.reason, `${label}: reason required`);
+			for (const loc of config.locations) {
+				assert.ok(
+					loc.scope === "project" || loc.scope === "user",
+					`${label}: bad scope`,
+				);
+				assert.ok(loc.path, `${label}: path required`);
+				assertPlatforms(loc, label);
 			}
 		}
 		if (cli.hooks !== undefined) {
@@ -369,6 +395,26 @@ test("cli data table is well-formed", () => {
 				cli.skills.nameSource === undefined ||
 					cli.skills.nameSource === "directory",
 				`${cli.id}: bad skill name source`,
+			);
+			assert.ok(
+				cli.skills.types === undefined ||
+					(Array.isArray(cli.skills.types) && cli.skills.types.length > 0),
+				`${cli.id}: bad skill types`,
+			);
+			assert.ok(
+				cli.skills.rootMarkdownMetadataFallback === undefined ||
+					typeof cli.skills.rootMarkdownMetadataFallback === "boolean",
+				`${cli.id}: bad rootMarkdownMetadataFallback`,
+			);
+			assert.ok(
+				cli.skills.directoryShadowsRootMarkdown === undefined ||
+					typeof cli.skills.directoryShadowsRootMarkdown === "boolean",
+				`${cli.id}: bad directoryShadowsRootMarkdown`,
+			);
+			assert.ok(
+				cli.skills.caseInsensitiveNames === undefined ||
+					typeof cli.skills.caseInsensitiveNames === "boolean",
+				`${cli.id}: bad caseInsensitiveNames`,
 			);
 			for (const loc of cli.skills.locations) {
 				assert.ok(

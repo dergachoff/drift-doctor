@@ -94,10 +94,9 @@ test("discovers OMP native project and user skills", () => {
 	const omp = loadClis().filter((cli) => cli.id === "omp");
 	const result = inspectSkills({ cwd, homeDir, clis: omp });
 
-	assert.equal(result.skills.length, 3);
+	assert.equal(result.skills.length, 2);
 	assert.deepEqual(result.skills.map((entry) => entry.name).sort(), [
 		"fallback",
-		"review",
 		"review",
 	]);
 	assert.equal(result.findings.length, 1);
@@ -209,17 +208,13 @@ test("Qwen discovers fixed-layout Qwen and shared agent skills", () => {
 	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
 		"portable",
 		"shared",
-		"shared",
 		"user",
 	]);
 	assert.deepEqual(
 		result.skills
 			.filter(({ name }) => name === "shared")
 			.map(({ path }) => path),
-		[
-			join(root, ".qwen", "skills", "shared", "SKILL.md"),
-			join(root, ".agents", "skills", "shared", "SKILL.md"),
-		],
+		[join(root, ".qwen", "skills", "shared", "SKILL.md")],
 	);
 	assert.deepEqual(result.findings, []);
 });
@@ -327,5 +322,38 @@ test("Continue discovers immediate Continue and Claude skills but not portable a
 		"local",
 		"user",
 	]);
+	assert.deepEqual(result.findings, []);
+});
+
+test("Kimi resolves flat and directory skills with source-accurate precedence", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".kimi-code/skills/review/SKILL.md":
+			"---\nname: Review\ndescription: project bundle\n---\n",
+		".kimi-code/skills/review.md": "flat copy\n",
+		".kimi-code/skills/flat.md": "Flat skill without frontmatter\n",
+		".kimi-code/skills/skipped/SKILL.md":
+			"---\nname: skipped\ndescription: unsupported\ntype: other\n---\n",
+		".agents/skills/REVIEW/SKILL.md":
+			"---\nname: REVIEW\ndescription: portable copy\n---\n",
+	});
+	const homeDir = makeTree({
+		".kimi-code/skills/review/SKILL.md":
+			"---\nname: review\ndescription: user copy\n---\n",
+	});
+	const result = inspectSkills({
+		cwd: root,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+	});
+
+	assert.deepEqual(
+		result.skills.map(({ name }) => name),
+		["Review", "flat"],
+	);
+	assert.equal(
+		result.skills[0].path,
+		join(root, ".kimi-code", "skills", "review", "SKILL.md"),
+	);
 	assert.deepEqual(result.findings, []);
 });

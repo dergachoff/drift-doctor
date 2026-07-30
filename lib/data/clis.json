@@ -2809,5 +2809,167 @@
 				"suggestedFix": "Convert only still-used workflows into Devin skills and preserve intentional manual invocation semantics."
 			}
 		]
+	},
+	{
+		"id": "kimi-code",
+		"name": "Kimi Code",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/MoonshotAI/kimi-code/releases/tag/%40moonshot-ai%2Fkimi-code%400.31.0",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/docs/en/configuration/data-locations.md",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/packages/agent-core/src/profile/context.ts",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/packages/agent-core/src/mcp/config-loader.ts",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/packages/agent-core/src/skill/scanner.ts",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/packages/agent-core/src/skill/parser.ts",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/docs/en/customization/hooks.md",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/docs/en/guides/migration.md",
+			"https://github.com/MoonshotAI/kimi-code/blob/bc28e9d802fbec29395a7aed85e880679a050145/packages/migration-legacy/src/steps/mcp.ts"
+		],
+		"detect": {
+			"commands": ["kimi"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.31.0",
+			"statePaths": [
+				"~/.kimi-code/config.toml",
+				"~/.kimi-code/mcp.json",
+				"~/.kimi-code/session_index.jsonl",
+				"~/.kimi-code/plugins/installed.json",
+				"~/.kimi/config.toml",
+				"~/.kimi/mcp.json",
+				"~/.kimi/skills"
+			]
+		},
+		"configHome": {
+			"env": "KIMI_CODE_HOME",
+			"default": "~/.kimi-code"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcpCollision": "last-wins",
+		"rules": [
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.kimi-code",
+				"skipEmpty": true
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md", "agents.md"],
+				"baseDir": "~/.agents",
+				"skipEmpty": true
+			},
+			{
+				"scope": "project",
+				"filenames": [".kimi-code/AGENTS.md"],
+				"skipEmpty": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" }
+			},
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", "agents.md"],
+				"skipEmpty": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "At each directory, .kimi-code/AGENTS.md loads before the first present AGENTS.md or agents.md. The two declarations preserve the exact loaded set; their report rows are separate rather than interleaved."
+			}
+		],
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "~/.kimi-code/mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKey": "transport",
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"skipEmpty": true
+			},
+			{
+				"scope": "project",
+				"path": ".mcp.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKey": "transport",
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"commandBase": "config-dir",
+				"skipEmpty": true
+			},
+			{
+				"scope": "project",
+				"path": ".kimi-code/mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKey": "transport",
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"skipEmpty": true,
+				"notes": "Servers merge in this order: user, Git-root .mcp.json, then cwd .kimi-code/mcp.json; later definitions override the same name."
+			}
+		],
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"rootMarkdownMetadataFallback": true,
+			"directoryShadowsRootMarkdown": true,
+			"types": ["prompt", "inline", "flow", "reference"],
+			"caseInsensitiveNames": true,
+			"ignoreHidden": true,
+			"ignoreDirectories": ["node_modules"],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".kimi-code/skills",
+					"root": "git-root",
+					"recursive": true,
+					"rootMarkdown": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"root": "git-root",
+					"recursive": true,
+					"rootMarkdown": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.kimi-code/skills",
+					"recursive": true,
+					"rootMarkdown": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills",
+					"recursive": true,
+					"rootMarkdown": true
+				}
+			],
+			"notes": "Project brand, project portable, user brand, then user portable roots win case-insensitive name collisions. extra_skill_dirs, --skills-dir, plugin and built-in skills, and opt-in nested sub-skills remain outside this local-files surface."
+		},
+		"unknownConfigs": [
+			{
+				"surface": "hooks-toml",
+				"locations": [{ "scope": "user", "path": "~/.kimi-code/config.toml" }],
+				"reason": "Kimi Code 0.31.0 stores [[hooks]] in config.toml. Drift-doctor deliberately does not parse TOML tables without a real parser, so run kimi doctor and inspect the hook entries before treating hooks as matched."
+			}
+		],
+		"unsupportedConfigs": [
+			{
+				"surface": "mcp-migration-conflict",
+				"locations": [
+					{
+						"scope": "user",
+						"path": "~/.kimi-code/mcp.migrated-from-kimi-cli.json"
+					}
+				],
+				"reason": "The legacy migrator writes this sibling only when it cannot safely merge into live mcp.json; Kimi Code does not load the sibling.",
+				"suggestedFix": "Reconcile the sibling server definitions into live mcp.json without copying secret values, verify with Kimi Code, then archive or remove the sibling."
+			}
+		]
 	}
 ]

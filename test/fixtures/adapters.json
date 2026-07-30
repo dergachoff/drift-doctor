@@ -158,6 +158,14 @@
 				"rules-windsurf-global",
 				"skills-windsurf-workflows"
 			]
+		},
+		{
+			"id": "kimi-code",
+			"command": "kimi",
+			"versionOutput": "0.31.0",
+			"checkedSurfaces": ["rules-core", "mcp-native", "skills-local"],
+			"unsupportedSurfaces": ["mcp-migration-conflict"],
+			"unknownSurfaces": ["hooks-toml"]
 		}
 	]
 }

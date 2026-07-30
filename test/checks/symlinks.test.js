@@ -38,6 +38,7 @@ test("dangling symlink is flagged", () => {
 		"goose",
 		"continue-cli",
 		"devin-cli",
+		"kimi-code",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

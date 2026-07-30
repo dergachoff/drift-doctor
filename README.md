@@ -107,8 +107,8 @@ Per-CLI knowledge lives in [`lib/data/clis.json`](lib/data/clis.json) as
 declarative data. The current adapters are **opencode**, **Claude Code**,
 **Codex**, **OMP**, **Cursor CLI**, **GitHub Copilot CLI**, **VS Code Agent**,
 **Gemini CLI**, **Antigravity CLI**, **Cline CLI**, **Pi**, **Kiro CLI**,
-**Qwen Code**, **Kilo Code**, **Crush**, **Goose**, **Continue CLI**, and
-**Devin CLI**;
+**Qwen Code**, **Kilo Code**, **Crush**, **Goose**, **Continue CLI**,
+**Devin CLI**, and **Kimi Code**;
 exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —

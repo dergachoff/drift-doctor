@@ -801,6 +801,43 @@ test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	);
 });
 
+test("Kimi target reports checked fixed wiring and its TOML hook boundary", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+	});
+	const homeDir = makeTree({
+		".kimi-code/config.toml": '[[hooks]]\nevent = "Stop"\ncommand = "true"\n',
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ kimi: "" }),
+		runVersion: () => "0.31.0",
+		env: {},
+		targetId: "kimi-code",
+	});
+	const kimi = report.coverage.clis.find(({ id }) => id === "kimi-code");
+	const hooks = report.bootstrap?.surfaces.find(
+		({ coverage }) => coverage === "hooks-toml",
+	);
+
+	assert.deepEqual(kimi?.checkedSurfaces, [
+		"rules-core",
+		"mcp-native",
+		"skills-local",
+	]);
+	assert.deepEqual(kimi?.unknownSurfaces, ["hooks-toml"]);
+	assert.equal(report.bootstrap?.status, "unknown");
+	assert.equal(hooks?.state, "unknown");
+	assert.deepEqual(hooks?.evidence, [
+		{ path: join(homeDir, ".kimi-code", "config.toml") },
+	]);
+	assert.equal(report.bootstrap?.steps[0].action, "inspect");
+	assert.match(report.bootstrap?.steps[0].instruction ?? "", /kimi doctor/i);
+	assert.match(formatPretty(report, { homeDir }), /hooks-toml unknown/);
+});
+
 test("unknown target adapter is a command error", () => {
 	const cwd = makeTree({});
 	assert.throws(

@@ -693,3 +693,44 @@ test("Crush loads cwd context, recursive Cursor rules, and global context", () =
 		],
 	);
 });
+
+test("Kimi loads brand and portable rules from user through the Git hierarchy", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".kimi-code/AGENTS.md": "root brand",
+		"AGENTS.md": "root portable",
+		"packages/.kimi-code/AGENTS.md": "package brand",
+		"packages/AGENTS.md": "package portable",
+		"packages/app/.kimi-code/AGENTS.md": "app brand",
+		"packages/app/AGENTS.md": "app portable",
+	});
+	const homeDir = makeTree({
+		".kimi-code/AGENTS.md": "user brand",
+		".agents/AGENTS.md": "user portable",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+	});
+	/** @param {"project" | "user"} scope */
+	const loaded = (scope) =>
+		resolutions
+			.filter((entry) => entry.cli === "kimi-code" && entry.scope === scope)
+			.flatMap((entry) => entry.files)
+			.filter(({ loads }) => loads)
+			.map(({ path }) => path);
+
+	assert.deepEqual(loaded("user"), [
+		join(homeDir, ".kimi-code", "AGENTS.md"),
+		join(homeDir, ".agents", "AGENTS.md"),
+	]);
+	assert.deepEqual(loaded("project"), [
+		join(root, ".kimi-code", "AGENTS.md"),
+		join(root, "packages", ".kimi-code", "AGENTS.md"),
+		join(root, "packages", "app", ".kimi-code", "AGENTS.md"),
+		join(root, "AGENTS.md"),
+		join(root, "packages", "AGENTS.md"),
+		join(root, "packages", "app", "AGENTS.md"),
+	]);
+});

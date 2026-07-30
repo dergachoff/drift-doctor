@@ -13,6 +13,7 @@ import { makeLinks, makeTree } from "./helpers.js";
  * @property {string} versionOutput
  * @property {string[]} checkedSurfaces
  * @property {string[]} unsupportedSurfaces
+ * @property {string[]} [unknownSurfaces]
  */
 
 const matrix = /** @type {{ checks: string[], adapters: AdapterFixture[] }} */ (
@@ -56,6 +57,11 @@ test("every adapter passes the detection and surface conformance matrix", () => 
 			expected.unsupportedSurfaces,
 			expected.id,
 		);
+		assert.deepEqual(
+			actual?.unknownSurfaces,
+			expected.unknownSurfaces ?? [],
+			expected.id,
+		);
 	}
 });
 
@@ -74,6 +80,7 @@ test("an installed version outside the verified version is not checked", () => {
 	assert.equal(cursor?.status, "unverified-version");
 	assert.deepEqual(cursor?.checkedSurfaces, []);
 	assert.deepEqual(cursor?.unsupportedSurfaces, []);
+	assert.deepEqual(cursor?.unknownSurfaces, []);
 });
 
 test("a known historical adapter version keeps its verified surfaces", () => {

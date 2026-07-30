@@ -674,3 +674,72 @@ test("Crush stops workspace config lookup at the nearest data directory", () => 
 
 	assert.deepEqual(findings, []);
 });
+
+test("Kimi MCP honors root-relative launches, empty files, inferred remotes, and disabled entries", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"server.mjs": "",
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				local: { command: "./server.mjs" },
+				remote: { url: "https://example.test/mcp" },
+			},
+		}),
+		"packages/app/.kimi-code/mcp.json": JSON.stringify({
+			mcpServers: {
+				off: { command: "missing-command", enabled: false },
+			},
+		}),
+	});
+	const homeDir = makeTree({ ".kimi-code/mcp.json": "  \n" });
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(findings, []);
+});
+
+test("Kimi rejects an unsupported MCP transport", () => {
+	const homeDir = makeTree({
+		".kimi-code/mcp.json": JSON.stringify({
+			mcpServers: {
+				bad: { transport: "websocket", url: "https://example.test/mcp" },
+			},
+		}),
+	});
+	const findings = checkMcp({
+		cwd: makeTree({}),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(
+		findings.map(({ kind, server }) => [kind, server]),
+		[["invalid-entry", "bad"]],
+	);
+	assert.match(findings[0].message, /unsupported "transport"/);
+});
+
+test("Kimi checks only the last same-name MCP declaration", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".mcp.json": JSON.stringify({
+			mcpServers: { shared: { command: "missing-command" } },
+		}),
+		"app/.kimi-code/mcp.json": JSON.stringify({
+			mcpServers: { shared: { command: "/usr/bin/true" } },
+		}),
+	});
+	const findings = checkMcp({
+		cwd: join(root, "app"),
+		homeDir: makeTree({}),
+		clis: loadClis().filter((cli) => cli.id === "kimi-code"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(findings, []);
+});
