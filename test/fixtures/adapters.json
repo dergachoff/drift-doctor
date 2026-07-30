@@ -140,6 +140,13 @@
 			"versionOutput": " 1.45.0",
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "continue-cli",
+			"command": "cn",
+			"versionOutput": "1.5.47",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": ["mcp-block-directories"]
 		}
 	]
 }

@@ -96,3 +96,22 @@ test("Kilo reports Roo configuration that its migrators ignore", () => {
 	]);
 	assert.match(findings[0].suggestedFix, /AGENTS\.md/);
 });
+
+test("Continue CLI reports IDE-only MCP block directories", () => {
+	const cwd = makeTree({ ".continue/mcpServers/local.json": "{}" });
+	const homeDir = makeTree({
+		".continue/mcpServers/global.yaml": "name: global\n",
+	});
+	const findings = checkCompatibility({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].surface, "mcp-block-directories");
+	assert.deepEqual(findings[0].evidence, [
+		{ path: join(cwd, ".continue", "mcpServers") },
+		{ path: join(homeDir, ".continue", "mcpServers") },
+	]);
+});

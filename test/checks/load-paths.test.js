@@ -404,6 +404,51 @@ test("Goose co-loads global and Git-root-to-cwd context files", () => {
 	);
 });
 
+test("Continue loads cwd agent precedence and only always-applied Markdown rules", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "primary",
+		"AGENT.md": "masked",
+		".continue/rules/always.md":
+			"---\nname: always\nalwaysApply: true\n---\nalways body\n",
+		".continue/rules/default.md": "default body\nalwaysApply: false\n",
+		".continue/rules/conditional.md":
+			"---\nname: conditional\nglobs:\n  - src/**\n---\nconditional body\n",
+		".continue/rules/disabled.md":
+			"---\nname: disabled\nalwaysApply: false\n---\ndisabled body\n",
+		".continue/rules/invokable.md":
+			"---\nname: invoke\ninvokable: true\n---\ninvoke body\n",
+		".continue/rules/empty.md": "---\nname: empty\n---\n",
+	});
+	const homeDir = makeTree({
+		".continue/rules/user.md": "user body\n",
+		".continue/config.yaml": "name: local\nrules:\n  - inline rule\n",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "continue-cli", "project").files.map(
+			({ path, loads }) => [path, loads],
+		),
+		[
+			[join(cwd, "AGENTS.md"), true],
+			[join(cwd, "AGENT.md"), false],
+			[join(cwd, ".continue/rules/always.md"), true],
+			[join(cwd, ".continue/rules/default.md"), true],
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "continue-cli", "user").files.map(({ path }) => path),
+		[
+			join(homeDir, ".continue/rules/user.md"),
+			join(homeDir, ".continue/config.yaml"),
+		],
+	);
+});
+
 test("Cline still loads a legacy .clinerules file", () => {
 	const cwd = makeTree({ ".clinerules": "legacy rules" });
 	const files = pick(

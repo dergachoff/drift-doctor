@@ -166,6 +166,90 @@ test("malformed Goose extension YAML is a parse-error", () => {
 	assert.match(findings[0].message, /YAML/);
 });
 
+test("Continue checks named YAML list servers and skips Hub references", () => {
+	const cwd = makeTree({
+		"tools/server.sh": "",
+		"tools/data.db": "",
+	});
+	const homeDir = makeTree({
+		".continue/config.yaml": `name: Local
+schema: v1
+version: 1.0.0
+mcpServers:
+  - name: local
+    command: node
+    args:
+      - --version
+  - name: remote
+    type: streamable-http
+    url: https://example.test/mcp
+  - name: cwd-local
+    command: ./server.sh
+    args:
+      - ./data.db
+    cwd: ./tools
+  - uses: example/shared-mcp
+`,
+	});
+
+	assert.deepEqual(
+		checkMcp({
+			cwd,
+			homeDir,
+			clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+			pathEnv: makeTree({ node: "" }),
+		}),
+		[],
+	);
+});
+
+test("Continue YAML list entries require a name", () => {
+	const homeDir = makeTree({
+		".continue/config.yaml":
+			"mcpServers:\n  - type: stdio\n    command: node\n",
+	});
+	const findings = checkMcp({
+		cwd: makeTree({}),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "invalid-entry");
+	assert.equal(findings[0].server, "#1");
+});
+
+test("Continue rejects incomplete remote transports and dead working directories", () => {
+	const homeDir = makeTree({
+		".continue/config.yaml": `mcpServers:
+  - name: remote-without-url
+    type: sse
+  - name: stdio-with-url
+    type: stdio
+    url: https://example.test/mcp
+  - name: dead-cwd
+    command: node
+    cwd: ./missing
+`,
+	});
+	const findings = checkMcp({
+		cwd: makeTree({}),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(
+		findings.map(({ kind, server }) => [kind, server]),
+		[
+			["invalid-entry", "remote-without-url"],
+			["invalid-entry", "stdio-with-url"],
+			["dead-path", "dead-cwd"],
+		],
+	);
+});
+
 test("project MCP configs can load through the Git root", () => {
 	const root = makeTree({
 		".git/HEAD": "ref: refs/heads/main",

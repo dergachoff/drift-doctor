@@ -107,7 +107,7 @@ Per-CLI knowledge lives in [`lib/data/clis.json`](lib/data/clis.json) as
 declarative data. The current adapters are **opencode**, **Claude Code**,
 **Codex**, **OMP**, **Cursor CLI**, **GitHub Copilot CLI**, **VS Code Agent**,
 **Gemini CLI**, **Antigravity CLI**, **Cline CLI**, **Pi**, **Kiro CLI**, and
-**Qwen Code**, **Kilo Code**, **Crush**, and **Goose**;
+**Qwen Code**, **Kilo Code**, **Crush**, **Goose**, and **Continue CLI**;
 exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —
@@ -119,9 +119,10 @@ primitive only when the harness needs behavior the existing resolvers cannot
 express, with one focused behavior fixture. Shared primitives cover rule
 directories, JSON and script hook directories, per-location hook shapes,
 OS-specific hook commands, plugin hook roots, nested or bare hook maps, and
-nested or bare MCP server definitions in JSON, JSONC, or generated-style YAML.
-Skill adapters can opt into recursive manifests and root Markdown files without
-harness-specific code. Keep the newest verified
+nested, bare, map, or list MCP server definitions in JSON, JSONC, or
+generated-style YAML. Rule adapters can select non-empty YAML sections and
+always-applied Markdown; skill adapters can opt into recursive manifests and
+root Markdown files without harness-specific code. Keep the newest verified
 contract at the top level and preserve older exact behavior in `variants`.
 See AGENTS.md for the rules.
 

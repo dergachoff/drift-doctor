@@ -164,6 +164,18 @@ test("cli data table is well-formed", () => {
 				`${label}: bad ignoredTypes`,
 			);
 			assert.ok(
+				loc.typeOptional === undefined || typeof loc.typeOptional === "boolean",
+				`${label}: bad typeOptional`,
+			);
+			assert.ok(
+				loc.serversList === undefined || typeof loc.serversList === "boolean",
+				`${label}: bad serversList`,
+			);
+			assert.ok(
+				loc.referenceKey === undefined || Boolean(loc.referenceKey),
+				`${label}: bad referenceKey`,
+			);
+			assert.ok(
 				loc.commandKey === undefined || Boolean(loc.commandKey),
 				`${label}: bad commandKey`,
 			);
@@ -263,7 +275,9 @@ test("cli data table is well-formed", () => {
 					`${label}: script directories need extensions; JSON locations need exactly one hooksKey or bareHooks`,
 				);
 				assert.ok(
-					loc.root === undefined || loc.root === "git-root",
+					loc.root === undefined ||
+						loc.root === "cwd" ||
+						loc.root === "git-root",
 					`${label}: bad root`,
 				);
 				assert.ok(
@@ -407,6 +421,14 @@ test("cli data table is well-formed", () => {
 					`${label}: empty fallback config key`,
 				);
 			}
+			assert.ok(
+				rule.section === undefined || Boolean(rule.section),
+				`${label}: bad rule section`,
+			);
+			assert.ok(
+				rule.activation === undefined || rule.activation === "always-apply",
+				`${label}: bad rule activation`,
+			);
 			if (rule.onlyWhen !== undefined) {
 				assert.ok(
 					Array.isArray(rule.onlyWhen.absent),

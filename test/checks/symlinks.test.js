@@ -36,6 +36,7 @@ test("dangling symlink is flagged", () => {
 		"kilo-code",
 		"crush",
 		"goose",
+		"continue-cli",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

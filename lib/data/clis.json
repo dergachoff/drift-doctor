@@ -2233,5 +2233,171 @@
 			],
 			"notes": "Project roots are working-directory scoped. The first same-name skill wins. Installed plugin skills, built-ins, GOOSE_PATH_ROOT, and XDG_CONFIG_HOME remain unknown. A manifest requires YAML frontmatter with a non-empty name; description may be empty."
 		}
+	},
+	{
+		"id": "continue-cli",
+		"name": "Continue CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://www.npmjs.com/package/@continuedev/cli/v/1.5.47",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/env.ts",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/systemMessage.ts",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/configLoader.ts",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/hooks/hookConfig.ts",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/hooks/types.ts",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/util/loadMarkdownSkills.ts",
+			"https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/packages/config-yaml/src/schemas/mcp/index.ts",
+			"https://docs.continue.dev/cli/configuration",
+			"https://docs.continue.dev/customize/deep-dives/mcp"
+		],
+		"detect": {
+			"commands": ["cn"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.5.47"
+		},
+		"configHome": {
+			"env": "CONTINUE_GLOBAL_DIR",
+			"default": "~/.continue"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", "AGENT.md", "CLAUDE.md", "CODEX.md"],
+				"walkUp": { "limit": "git-root", "mode": "cwd" },
+				"notes": "Only the first matching file in the working directory loads. --rule and --agent invocation inputs remain unknown."
+			},
+			{
+				"scope": "project",
+				"filenames": [".continue/rules"],
+				"directory": true,
+				"recursive": true,
+				"extensions": [".md"],
+				"coLoad": true,
+				"activation": "always-apply",
+				"walkUp": { "limit": "git-root", "mode": "cwd" },
+				"notes": "Invokable rules and conditional globs or regexes do not enter the always-applied CLI system message unless alwaysApply is true. File order is not pinned by the 1.5.47 source."
+			},
+			{
+				"scope": "user",
+				"filenames": ["rules"],
+				"baseDir": "~/.continue",
+				"directory": true,
+				"recursive": true,
+				"extensions": [".md"],
+				"coLoad": true,
+				"activation": "always-apply"
+			},
+			{
+				"scope": "user",
+				"filenames": ["config.yaml"],
+				"baseDir": "~/.continue",
+				"coLoad": true,
+				"section": "rules",
+				"notes": "Hub references and a configuration selected by --config, runtime switching, or remote defaults remain unknown."
+			}
+		],
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "~/.continue/config.yaml",
+				"format": "yaml",
+				"serversKey": "mcpServers",
+				"serversList": true,
+				"referenceKey": "uses",
+				"types": ["stdio", "sse", "streamable-http"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"notes": "Hub package references are declared but not inspected. Configuration selected by --config, runtime switching, --mcp, --agent, or remote defaults remains unknown."
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"surface": "hooks",
+			"docsUrl": "https://github.com/continuedev/continue/blob/d3f60ba9dd3fb5bfd3c91d6fbb41ce1aa768db45/extensions/cli/src/hooks/types.ts",
+			"events": [
+				"PreToolUse",
+				"PostToolUse",
+				"PostToolUseFailure",
+				"PermissionRequest",
+				"UserPromptSubmit",
+				"SessionStart",
+				"SessionEnd",
+				"Stop",
+				"Notification",
+				"SubagentStart",
+				"SubagentStop",
+				"PreCompact",
+				"ConfigChange",
+				"TeammateIdle",
+				"TaskCompleted",
+				"WorktreeCreate",
+				"WorktreeRemove"
+			],
+			"locations": [
+				{
+					"scope": "user",
+					"path": "~/.claude/settings.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.continue/settings.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.json",
+					"root": "cwd",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".continue/settings.json",
+					"root": "cwd",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.local.json",
+					"root": "cwd",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".continue/settings.local.json",
+					"root": "cwd",
+					"hooksKey": "hooks",
+					"notes": "All six files append hooks in this order. Any true disableAllHooks value disables every hook; that global switch and invalid matcher regexes remain unknown."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"requireDescription": true,
+			"locations": [
+				{ "scope": "project", "path": ".continue/skills" },
+				{ "scope": "project", "path": ".claude/skills" },
+				{ "scope": "user", "path": "~/.continue/skills" }
+			],
+			"notes": "Only immediate child directories containing SKILL.md load. Duplicate-name precedence, packaged skill files, and portable .agents skills remain unknown."
+		},
+		"unsupportedConfigs": [
+			{
+				"surface": "mcp-block-directories",
+				"locations": [
+					{
+						"scope": "project",
+						"path": ".continue/mcpServers",
+						"root": "cwd"
+					},
+					{ "scope": "user", "path": "~/.continue/mcpServers" }
+				],
+				"reason": "The 1.5.47 CLI bundle does not call the IDE block-directory loader; it obtains MCP from the selected agent configuration instead.",
+				"suggestedFix": "Move the local server definition into the config.yaml selected by Continue CLI; keep the directory if the Continue IDE extension still consumes it."
+			}
+		]
 	}
 ]

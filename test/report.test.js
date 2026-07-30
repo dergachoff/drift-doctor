@@ -450,6 +450,38 @@ test("target bootstrap recognizes Goose YAML extensions", () => {
 	]);
 });
 
+test("target bootstrap recognizes Continue YAML list servers and inline rules", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const homeDir = makeTree({
+		".continue/config.yaml": `name: Local
+schema: v1
+version: 1.0.0
+rules:
+  - user rule
+mcpServers:
+  - name: local
+    command: node
+`,
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ cn: "", node: "" }),
+		runVersion: () => "1.5.47",
+		env: {},
+		targetId: "continue-cli",
+	});
+	const userRules = report.bootstrap?.surfaces.find(
+		(surface) => surface.name === "rules" && surface.scope === "user",
+	);
+	const mcp = report.bootstrap?.surfaces.find(
+		(surface) => surface.name === "mcp" && surface.scope === "user",
+	);
+
+	assert.equal(userRules?.state, "loaded");
+	assert.equal(mcp?.state, "declared");
+});
+
 test("target bootstrap reports Pi core surfaces and legacy hooks", () => {
 	const cwd = makeTree({
 		"AGENTS.md": "rules",

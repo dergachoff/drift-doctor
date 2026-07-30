@@ -443,6 +443,36 @@ test("platform-specific Goose locations select Windows or XDG paths", () => {
 	);
 });
 
+test("CONTINUE_GLOBAL_DIR relocates Continue user config, rules, hooks, and skills", () => {
+	const root = makeTree({});
+	const [cli] = resolveAgentConfig({
+		clis: loadClis().filter((entry) => entry.id === "continue-cli"),
+		cwd: makeTree({}),
+		homeDir: makeTree({}),
+		env: { CONTINUE_GLOBAL_DIR: root },
+	}).clis;
+
+	assert.ok(
+		cli.mcp?.some((location) => location.path === join(root, "config.yaml")),
+	);
+	assert.ok(cli.rules.some((rule) => rule.baseDir === root));
+	assert.ok(
+		cli.hooks?.locations.some(
+			(location) => location.path === join(root, "settings.json"),
+		),
+	);
+	assert.ok(
+		cli.skills?.locations.some(
+			(location) => location.path === join(root, "skills"),
+		),
+	);
+	assert.ok(
+		cli.hooks?.locations.some(
+			(location) => location.path === "~/.claude/settings.json",
+		),
+	);
+});
+
 test("QWEN_HOME expands relative and tilde paths", () => {
 	const cwd = makeTree({});
 	const homeDir = makeTree({});

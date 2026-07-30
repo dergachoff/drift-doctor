@@ -300,3 +300,32 @@ test("Goose discovers recursive cwd and shared user skills", () => {
 	assert.equal(result.findings.length, 1);
 	assert.equal(result.findings[0].kind, "invalid-manifest");
 });
+
+test("Continue discovers immediate Continue and Claude skills but not portable agent skills", () => {
+	const cwd = makeTree({
+		".continue/skills/local/SKILL.md":
+			"---\nname: local\ndescription: local skill\n---\n",
+		".claude/skills/claude/SKILL.md":
+			"---\nname: claude\ndescription: claude skill\n---\n",
+		".continue/skills/nested/deep/SKILL.md":
+			"---\nname: nested\ndescription: nested skill\n---\n",
+		".agents/skills/portable/SKILL.md":
+			"---\nname: portable\ndescription: portable skill\n---\n",
+	});
+	const homeDir = makeTree({
+		".continue/skills/user/SKILL.md":
+			"---\nname: user\ndescription: user skill\n---\n",
+	});
+	const result = inspectSkills({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"claude",
+		"local",
+		"user",
+	]);
+	assert.deepEqual(result.findings, []);
+});

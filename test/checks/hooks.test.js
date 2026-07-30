@@ -568,3 +568,38 @@ test("Goose discovers plugin hooks and resolves commands from the plugin root", 
 	assert.equal(findings[0].kind, "unknown-event");
 	assert.equal(findings[0].event, "NotAGooseEvent");
 });
+
+test("Continue co-loads Claude and Continue hook settings from user and cwd", () => {
+	const cwd = makeTree({
+		".continue/settings.local.json": JSON.stringify({
+			hooks: {
+				Stop: [
+					{ hooks: [{ type: "command", command: "./missing-project.sh" }] },
+				],
+			},
+		}),
+	});
+	const homeDir = makeTree({
+		".claude/settings.json": JSON.stringify({
+			hooks: {
+				SessionStart: [
+					{ hooks: [{ type: "command", command: "./missing-user.sh" }] },
+				],
+			},
+		}),
+	});
+	const findings = checkHooks({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "continue-cli"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(
+		findings.map(({ kind, command }) => [kind, command]).sort(),
+		[
+			["missing-script", "./missing-project.sh"],
+			["missing-script", "./missing-user.sh"],
+		],
+	);
+});
