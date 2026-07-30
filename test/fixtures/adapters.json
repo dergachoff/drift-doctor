@@ -21,7 +21,8 @@
 			"command": "claude",
 			"versionOutput": "2.1.220 (Claude Code)",
 			"checkedSurfaces": ["rules", "mcp", "hooks"],
-			"unsupportedSurfaces": []
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["mcp-dynamic"]
 		},
 		{
 			"id": "codex",

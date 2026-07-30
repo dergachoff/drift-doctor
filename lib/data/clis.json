@@ -55,6 +55,7 @@
 		"sources": [
 			"https://docs.anthropic.com/en/docs/claude-code/memory",
 			"https://docs.anthropic.com/en/docs/claude-code/mcp",
+			"https://code.claude.com/docs/en/mcp",
 			"https://docs.anthropic.com/en/docs/claude-code/hooks",
 			"https://docs.anthropic.com/en/docs/claude-code/cli-usage"
 		],
@@ -78,6 +79,22 @@
 				"commandStyle": "string-args",
 				"urlRequiresType": true,
 				"notes": "Per-project local-scope servers live under projects[<path>].mcpServers in the same file and are not read yet."
+			}
+		],
+		"unknownConfigs": [
+			{
+				"surface": "mcp-dynamic",
+				"locations": [
+					{
+						"scope": "user",
+						"path": "~/.claude.json"
+					},
+					{
+						"scope": "user",
+						"path": "~/.claude/plugins"
+					}
+				],
+				"reason": "Claude Code can also load cwd-keyed local servers from ~/.claude.json, enabled-plugin servers, claude.ai connectors, and managed MCP policy. Drift-doctor checks the fixed user/project maps but does not yet resolve those dynamic sources."
 			}
 		],
 		"hooks": {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkMcp } from "../../lib/checks/mcp.js";
+import { checkMcp, inspectMcp } from "../../lib/checks/mcp.js";
 import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { configFilePaths } from "../../lib/paths.js";
 import { makeTree } from "../helpers.js";
@@ -480,7 +480,7 @@ test("Gemini and Antigravity recognize only their documented remote keys", () =>
 		}),
 		".agents/mcp_config.json": JSON.stringify({
 			mcpServers: {
-				remote: { serverUrl: "https://example.com/antigravity" },
+				"ag-remote": { serverUrl: "https://example.com/antigravity" },
 				off: { command: "missing-disabled-binary", disabled: true },
 				legacy: { url: "https://example.com/legacy" },
 			},
@@ -743,6 +743,33 @@ test("Kimi checks only the last same-name MCP declaration", () => {
 	});
 
 	assert.deepEqual(findings, []);
+});
+
+test("a shared MCP config keeps one effective definition per CLI", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".mcp.json": JSON.stringify({
+			mcpServers: { shared: { command: "node", args: ["server.js"] } },
+		}),
+	});
+	const clis = loadClis().filter((cli) =>
+		["command-code", "kimi-code"].includes(cli.id),
+	);
+	const report = inspectMcp({
+		cwd: root,
+		homeDir: makeTree({}),
+		clis,
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(
+		report.servers.map(({ cli, name }) => ({ cli, name })),
+		[
+			{ cli: "kimi-code", name: "shared" },
+			{ cli: "command-code", name: "shared" },
+		],
+	);
+	assert.deepEqual(report.findings, []);
 });
 
 test("Command Code accepts both transport keys and resolves local project slugs", () => {

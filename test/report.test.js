@@ -383,11 +383,12 @@ test("target bootstrap proposes only missing surfaces evidenced by checked peers
 		targetId: "claude-code",
 	});
 
-	assert.equal(report.bootstrap?.status, "needs-attention");
+	assert.equal(report.bootstrap?.status, "unknown");
 	assert.deepEqual(
 		report.bootstrap?.steps.map(({ action, surface }) => ({ action, surface })),
 		[
 			{ action: "configure", surface: "rules" },
+			{ action: "inspect", surface: "mcp" },
 			{ action: "verify", surface: undefined },
 		],
 	);
@@ -416,7 +417,7 @@ test("target bootstrap excludes another adapter's finding on a shared path", () 
 	assert.equal(report.findings[0].cli, "opencode");
 	assert.deepEqual(
 		report.bootstrap?.steps.map(({ action }) => action),
-		["verify"],
+		["inspect", "verify"],
 	);
 });
 
@@ -995,6 +996,144 @@ test("switch comparison detects different effective rule content", () => {
 		JSON.stringify(report.comparison),
 		/Codex rules|Claude rules/,
 	);
+});
+
+test("switch comparison proves matching checked MCP launch shape", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"opencode.json": JSON.stringify({
+			mcp: { memory: { command: ["node", "server.js"], cwd: "." } },
+		}),
+		".gemini/settings.json": JSON.stringify({
+			mcpServers: { memory: { command: "node", args: ["server.js"] } },
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ opencode: "", gemini: "", node: "" }),
+		runVersion: (path) => (basename(path) === "opencode" ? "1.18.9" : "0.53.0"),
+		env: {},
+		compareIds: ["opencode", "gemini-cli"],
+	});
+	const mcp = report.comparison?.surfaces.find(
+		(surface) => surface.name === "mcp",
+	);
+
+	assert.equal(mcp?.result, "same");
+	assert.deepEqual(mcp?.differences, {
+		fromOnly: [],
+		toOnly: [],
+		changed: [],
+	});
+});
+
+test("switch comparison reports MCP cwd differences without serializing arguments", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"other/.keep": "",
+		"opencode.json": JSON.stringify({
+			mcp: {
+				memory: { command: ["node", "SENTINEL_ONE"], cwd: "." },
+			},
+		}),
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				memory: {
+					command: "node",
+					args: ["SENTINEL_ONE"],
+					cwd: "other",
+				},
+			},
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ opencode: "", claude: "", node: "" }),
+		runVersion: versionOutput,
+		env: {},
+		compareIds: ["opencode", "claude-code"],
+	});
+	const serialized = JSON.stringify(report);
+	const mcp = report.comparison?.surfaces.find(
+		(surface) => surface.name === "mcp",
+	);
+
+	assert.equal(mcp?.result, "different");
+	assert.deepEqual(mcp?.differences?.changed, ["memory"]);
+	assert.doesNotMatch(serialized, /SENTINEL_ONE/);
+});
+
+test("switch comparison reports remote MCP differences without serializing URLs", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"opencode.json": JSON.stringify({
+			mcp: {
+				memory: { type: "remote", url: "https://example.com/SENTINEL_ONE" },
+			},
+		}),
+		".gemini/settings.json": JSON.stringify({
+			mcpServers: {
+				memory: { httpUrl: "https://example.com/SENTINEL_TWO" },
+			},
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ opencode: "", gemini: "" }),
+		runVersion: (path) => (basename(path) === "opencode" ? "1.18.9" : "0.53.0"),
+		env: {},
+		compareIds: ["opencode", "gemini-cli"],
+	});
+	const serialized = JSON.stringify(report);
+	const mcp = report.comparison?.surfaces.find(
+		(surface) => surface.name === "mcp",
+	);
+
+	assert.equal(mcp?.result, "different");
+	assert.deepEqual(mcp?.differences?.changed, ["memory"]);
+	assert.doesNotMatch(serialized, /SENTINEL_ONE|SENTINEL_TWO/);
+});
+
+test("switch comparison keeps matching MCP configs with hidden values unknown", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"opencode.json": JSON.stringify({
+			mcp: {
+				memory: {
+					command: ["node", "server.js"],
+					environment: { TOKEN: "SENTINEL_ALPHA" },
+				},
+			},
+		}),
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				memory: {
+					command: "node",
+					args: ["server.js"],
+					env: { TOKEN: "SENTINEL_BETA" },
+				},
+			},
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ opencode: "", claude: "", node: "" }),
+		runVersion: versionOutput,
+		env: {},
+		compareIds: ["opencode", "claude-code"],
+	});
+	const serialized = JSON.stringify(report);
+	const mcp = report.comparison?.surfaces.find(
+		(surface) => surface.name === "mcp",
+	);
+
+	assert.equal(mcp?.result, "unknown");
+	assert.match(mcp?.reason ?? "", /values are not compared/);
+	assert.doesNotMatch(serialized, /SENTINEL_ALPHA|SENTINEL_BETA/);
 });
 
 test("switch comparison does not call matching partial skill coverage equal", () => {
