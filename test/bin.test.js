@@ -46,7 +46,9 @@ test("--pretty renders text instead of JSON", () => {
 	const cwd = makeTree({ "opencode.json": "{ not json" });
 	const result = runBin(cwd, ["--pretty"]);
 	assert.equal(result.status, 1);
-	assert.match(result.stdout, /FINDINGS \(1\)/);
+	assert.match(result.stdout, /✗ 1 finding — you're sideways/);
+	// piped stdout is not a TTY, so no ANSI escapes
+	assert.ok(!result.stdout.includes("\x1b["));
 	assert.throws(() => JSON.parse(result.stdout));
 });
 

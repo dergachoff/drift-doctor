@@ -4,12 +4,15 @@ import { formatPretty, packageVersion, runReport } from "../lib/report.js";
 
 const USAGE = `usage: drift-doctor [--pretty] [--help] [--version]
 
-Read-only diagnostic for multi-CLI agent coding setups.
-JSON report goes to stdout. Exit codes: 0 = no findings, 1 = findings, 2 = error.
+Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
+CLI would actually load, and what is broken, shadowed, or duplicated.
+JSON report goes to stdout. Exit codes: 0 = no drift, 1 = findings, 2 = error.
 
   --pretty    human-readable output instead of JSON
   --help      show this text
-  --version   show the package version`;
+  --version   show the package version
+
+"I diagnose my configs a quarter mile at a time."`;
 
 /** @returns {number} exit code */
 function main() {
@@ -30,8 +33,13 @@ function main() {
 	}
 	const home = homedir();
 	const report = runReport({ cwd: process.cwd(), homeDir: home });
+	const color = process.stdout.isTTY === true && !process.env.NO_COLOR;
 	process.stdout.write(
-		`${pretty ? formatPretty(report, home) : JSON.stringify(report, null, 2)}\n`,
+		`${
+			pretty
+				? formatPretty(report, { homeDir: home, color })
+				: JSON.stringify(report, null, 2)
+		}\n`,
 	);
 	return report.findings.length === 0 ? 0 : 1;
 }

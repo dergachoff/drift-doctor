@@ -49,26 +49,37 @@ test("clean tree produces no findings", () => {
 	assert.deepEqual(report.findings, []);
 });
 
-test("pretty format lists load paths and findings with fixes", () => {
+test("pretty format renders verdict, symptoms, and load paths", () => {
 	const cwd = makeTree({ "opencode.json": "{ not json" });
 	const out = formatPretty(run(cwd));
-	assert.match(out, /LOAD PATHS/);
-	assert.match(out, /FINDINGS \(1\)/);
-	assert.match(out, /\[mcp:parse-error\]/);
+	assert.match(out, /✗ 1 finding — you're sideways/);
+	assert.match(out, /symptoms/);
+	assert.match(out, /✗ mcp {2}/);
 	assert.match(out, /fix: /);
+	assert.match(out, /load paths/);
 });
 
-test("pretty format says when there are no findings", () => {
+test("pretty format celebrates a clean run", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
-	assert.match(formatPretty(run(cwd)), /FINDINGS: none/);
+	const out = formatPretty(run(cwd));
+	assert.match(out, /✓ no drift — running clean/);
+	assert.ok(!out.includes("symptoms"));
 });
 
-test("pretty collapses homeDir paths to ~ and never repeats the state word", () => {
+test("pretty collapses paths, repeats no state words, defaults to no ANSI", () => {
 	const homeDir = makeTree({ ".claude/CLAUDE.md": "rules" });
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({ cwd, homeDir, pathEnv: EMPTY_PATH });
-	const out = formatPretty(report, homeDir);
+	const out = formatPretty(report, { homeDir });
 	assert.match(out, /~\/\.claude\/CLAUDE\.md/);
+	assert.match(out, /\.\/AGENTS\.md/);
 	assert.ok(!out.includes(`${homeDir}/`));
 	assert.ok(!out.includes("— loads"));
+	assert.ok(!out.includes("\x1b["));
+});
+
+test("pretty emits ANSI only when color is requested", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const out = formatPretty(run(cwd), { color: true });
+	assert.ok(out.includes("\x1b[32m"));
 });
