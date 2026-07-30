@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkHooks } from "../../lib/checks/hooks.js";
+import { checkHooks, hookCommand } from "../../lib/checks/hooks.js";
 import { loadClis } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
 
@@ -253,4 +253,32 @@ test("user-scope settings are read from the home dir", () => {
 	const findings = run(cwd, homeDir);
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "missing-binary");
+});
+
+test("Codex JSON hooks load at user and project scope", () => {
+	const binDir = makeTree({ bash: "" });
+	const homeDir = makeTree({
+		".codex/hooks.json": settings("bash -lc true", "SessionStart"),
+	});
+	const cwd = makeTree({
+		".codex/hooks.json": settings("bash -lc true", "PostToolUse"),
+	});
+
+	assert.deepEqual(run(cwd, homeDir, binDir), []);
+});
+
+test("Windows hook commands override the portable command", () => {
+	const hook = {
+		command: "bash script.sh",
+		commandWindows: "pwsh -File script.ps1",
+	};
+
+	assert.deepEqual(hookCommand(hook, "linux"), {
+		command: "bash script.sh",
+		key: "command",
+	});
+	assert.deepEqual(hookCommand(hook, "win32"), {
+		command: "pwsh -File script.ps1",
+		key: "commandWindows",
+	});
 });

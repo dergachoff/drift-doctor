@@ -68,6 +68,12 @@ test("cli data table is well-formed", () => {
 		if (cli.hooks !== undefined) {
 			const label = `${cli.id} hooks`;
 			assert.equal(cli.hooks.shape, "event-matchers", `${label}: bad shape`);
+			assert.ok(
+				cli.hooks.surface === undefined ||
+					cli.hooks.surface === "hooks" ||
+					cli.hooks.surface === "hooks-json",
+				`${label}: bad surface`,
+			);
 			assert.ok(cli.hooks.events.length > 0, `${label}: events required`);
 			for (const [key, removed] of Object.entries(
 				cli.hooks.removedEvents ?? {},

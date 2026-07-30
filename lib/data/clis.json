@@ -158,12 +158,45 @@
 		"verified": "2026-07-30",
 		"sources": [
 			"https://learn.chatgpt.com/docs/agent-configuration/agents-md",
+			"https://learn.chatgpt.com/docs/hooks",
 			"https://github.com/openai/codex/blob/main/scripts/install/install.sh"
 		],
 		"detect": {
 			"commands": ["codex"],
 			"versionArgs": ["--version"],
 			"verifiedVersion": "0.146.0"
+		},
+		"hooks": {
+			"shape": "event-matchers",
+			"surface": "hooks-json",
+			"docsUrl": "https://learn.chatgpt.com/docs/hooks",
+			"events": [
+				"PreToolUse",
+				"PermissionRequest",
+				"PostToolUse",
+				"PreCompact",
+				"PostCompact",
+				"UserPromptSubmit",
+				"SubagentStop",
+				"Stop",
+				"SessionStart",
+				"SubagentStart",
+				"SessionEnd"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".codex/hooks.json",
+					"hooksKey": "hooks",
+					"notes": "Inline hooks in .codex/config.toml are not read yet."
+				},
+				{
+					"scope": "user",
+					"path": "~/.codex/hooks.json",
+					"hooksKey": "hooks",
+					"notes": "Inline hooks in ~/.codex/config.toml are not read yet."
+				}
+			]
 		},
 		"rules": [
 			{
