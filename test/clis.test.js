@@ -43,6 +43,19 @@ test("cli data table is well-formed", () => {
 			cli.rules.length > 0,
 			`${cli.id}: at least one rule location required`,
 		);
+		for (const loc of cli.mcp ?? []) {
+			const label = `${cli.id} mcp ${loc.scope}`;
+			assert.ok(
+				loc.scope === "project" || loc.scope === "user",
+				`${label}: bad scope`,
+			);
+			assert.ok(loc.path, `${label}: path required`);
+			assert.ok(loc.serversKey, `${label}: serversKey required`);
+			assert.ok(
+				loc.commandStyle === "string-args" || loc.commandStyle === "array",
+				`${label}: bad commandStyle`,
+			);
+		}
 		for (const rule of cli.rules) {
 			const label = `${cli.id} ${rule.scope}`;
 			assert.ok(

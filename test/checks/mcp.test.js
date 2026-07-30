@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { checkMcp } from "../../lib/checks/mcp.js";
+import { loadClis } from "../../lib/data/clis.js";
+import { makeTree } from "../helpers.js";
+
+const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
+const EMPTY_PATH = join(tmpdir(), "drift-doctor-empty-path");
+
+/**
+ * @param {string} cwd
+ * @param {string} [homeDir]
+ * @param {string} [pathEnv]
+ */
+function run(cwd, homeDir = EMPTY_HOME, pathEnv = EMPTY_PATH) {
+	return checkMcp({ cwd, homeDir, clis: loadClis(), pathEnv });
+}
+
+test("invalid JSON config is a parse-error finding", () => {
+	const cwd = makeTree({ "opencode.json": "{ not json" });
+	const findings = run(cwd);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "parse-error");
+	assert.equal(findings[0].path, join(cwd, "opencode.json"));
+});
+
+test("command not on PATH is flagged; command on PATH is not", () => {
+	const binDir = makeTree({ "real-bin": "" });
+	const cwd = makeTree({
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				missing: { command: "no-such-binary-xyz" },
+				present: { command: "real-bin" },
+			},
+		}),
+	});
+	const findings = run(cwd, EMPTY_HOME, binDir);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "missing-binary");
+	assert.equal(findings[0].server, "missing");
+});
+
+test("dead absolute paths in command and args are flagged", () => {
+	const binDir = makeTree({ node: "" });
+	const cwd = makeTree({
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				byCommand: { command: "/nonexistent/xyz/bin" },
+				byArg: { command: "node", args: ["/nonexistent/server.js"] },
+				envExpansion: { command: "node", args: ["$" + "{HOME}/server.js"] },
+			},
+		}),
+	});
+	const findings = run(cwd, EMPTY_HOME, binDir);
+	const dead = findings.filter((f) => f.kind === "dead-path");
+	assert.equal(dead.length, 2);
+	assert.deepEqual(dead.map((f) => f.server).sort(), ["byArg", "byCommand"]);
+});
+
+test("same name with drifted command or env across CLIs is one finding", () => {
+	const cwd = makeTree({
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				db: {
+					command: "npx",
+					args: ["-y", "db-server@1"],
+					env: { DB_URL: "x" },
+				},
+				same: { command: "npx", args: ["-y", "shared-server"] },
+			},
+		}),
+		"opencode.json": JSON.stringify({
+			mcp: {
+				db: { type: "local", command: ["npx", "-y", "db-server@2"] },
+				same: { type: "local", command: ["npx", "-y", "shared-server"] },
+				envDrift: {
+					type: "local",
+					command: ["npx", "x"],
+					environment: { A: "1" },
+				},
+			},
+		}),
+	});
+	const homeDir = makeTree({
+		".claude.json": JSON.stringify({
+			mcpServers: {
+				envDrift: { command: "npx", args: ["x"], env: { B: "2" } },
+			},
+		}),
+	});
+	const findings = run(cwd, homeDir);
+	const drifted = findings.filter((f) => f.kind === "drifted");
+	assert.equal(drifted.length, 2);
+	const names = drifted.map((f) => f.server).sort();
+	assert.deepEqual(names, ["db", "envDrift"]);
+	const db = drifted.find((f) => f.server === "db");
+	assert.equal(db?.definitions?.length, 2);
+});
+
+test("remote servers and disabled servers are skipped; url without type is invalid", () => {
+	const cwd = makeTree({
+		".mcp.json": JSON.stringify({
+			mcpServers: {
+				remote: { type: "http", url: "https://example.com/mcp" },
+				mistake: { url: "https://example.com/mcp" },
+			},
+		}),
+		"opencode.json": JSON.stringify({
+			mcp: {
+				off: { type: "local", command: ["no-such-binary-xyz"], enabled: false },
+			},
+		}),
+	});
+	const findings = run(cwd);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "invalid-entry");
+	assert.equal(findings[0].server, "mistake");
+});
+
+test("clean configs produce no findings", () => {
+	const binDir = makeTree({ npx: "" });
+	const cwd = makeTree({
+		".mcp.json": JSON.stringify({
+			mcpServers: { ok: { command: "npx", args: ["-y", "server"] } },
+		}),
+	});
+	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
+});

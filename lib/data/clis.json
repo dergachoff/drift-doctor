@@ -3,7 +3,24 @@
 		"id": "opencode",
 		"name": "opencode",
 		"verified": "2026-07-30",
-		"sources": ["https://opencode.ai/docs/rules/"],
+		"sources": [
+			"https://opencode.ai/docs/rules/",
+			"https://opencode.ai/docs/mcp-servers/"
+		],
+		"mcp": [
+			{
+				"scope": "project",
+				"path": "opencode.json",
+				"serversKey": "mcp",
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/opencode/opencode.json",
+				"serversKey": "mcp",
+				"commandStyle": "array"
+			}
+		],
 		"rules": [
 			{
 				"scope": "project",
@@ -29,7 +46,25 @@
 		"id": "claude-code",
 		"name": "Claude Code",
 		"verified": "2026-07-30",
-		"sources": ["https://docs.anthropic.com/en/docs/claude-code/memory"],
+		"sources": [
+			"https://docs.anthropic.com/en/docs/claude-code/memory",
+			"https://docs.anthropic.com/en/docs/claude-code/mcp"
+		],
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".mcp.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.claude.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args",
+				"notes": "Per-project local-scope servers live under projects[<path>].mcpServers in the same file and are not read yet."
+			}
+		],
 		"rules": [
 			{
 				"scope": "project",
