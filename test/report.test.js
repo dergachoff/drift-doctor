@@ -326,7 +326,7 @@ test("state-only Devin coverage gives a migration-first target step", () => {
 		report.coverage.clis.find((cli) => cli.id === "devin-cli")?.status,
 		"state-only",
 	);
-	assert.match(formatPretty(report), /configuration found at .*argv\.json/);
+	assert.match(formatPretty(report), /Configuration exists at .*argv\.json/);
 	assert.match(
 		report.bootstrap?.steps[0]?.instruction ?? "",
 		/migrate the stale state/,
@@ -374,7 +374,10 @@ test("target bootstrap turns verified Cursor state into an ordered setup plan", 
 		report.bootstrap?.steps.map(({ action }) => action),
 		["resolve-finding", "resolve-finding", "verify"],
 	);
-	assert.match(formatPretty(report, { homeDir }), /target setup · Cursor CLI/);
+	const pretty = formatPretty(report, { homeDir });
+	assert.match(pretty, /target setup · Cursor CLI/);
+	assert.match(pretty, /setup diagnostic:/);
+	assert.doesNotMatch(pretty, /symptoms|load paths/);
 });
 
 test("target bootstrap proposes only missing surfaces evidenced by checked peers", () => {
@@ -423,6 +426,35 @@ test("target bootstrap excludes another adapter's finding on a shared path", () 
 	assert.deepEqual(
 		report.bootstrap?.steps.map(({ action }) => action),
 		["inspect", "verify"],
+	);
+});
+
+test("target bootstrap excludes cross-agent skill collisions the target does not load", () => {
+	const manifest =
+		"---\nname: review\ndescription: Review the current changes.\n---\n";
+	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
+	const homeDir = makeTree({
+		".agents/skills/review/SKILL.md": manifest,
+		".claude/skills/review/SKILL.md": `${manifest}different body\n`,
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ codex: "", code: "" }),
+		runVersion: (path) => (basename(path) === "codex" ? "0.146.0" : "1.130.0"),
+		env: {},
+		targetId: "codex",
+	});
+
+	assert.ok(
+		report.findings.some(
+			(finding) => finding.check === "skills" && finding.kind === "collision",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.steps.every(
+			(step) => step.action !== "resolve-finding" || step.check !== "skills",
+		),
 	);
 });
 
@@ -841,7 +873,10 @@ test("Kimi target reports checked fixed wiring and its TOML hook boundary", () =
 	]);
 	assert.equal(report.bootstrap?.steps[0].action, "inspect");
 	assert.match(report.bootstrap?.steps[0].instruction ?? "", /kimi doctor/i);
-	assert.match(formatPretty(report, { homeDir }), /hooks-toml unknown/);
+	assert.match(
+		formatPretty(report, { homeDir }),
+		/hooks · unknown \(hooks-toml\)/,
+	);
 });
 
 test("Command Code target exposes checked workflow surfaces and exact unknown boundaries", () => {

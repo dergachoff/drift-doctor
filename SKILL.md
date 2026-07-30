@@ -1,6 +1,6 @@
 ---
 name: drift-doctor
-description: Diagnose a multi-CLI agent coding setup (Claude Code, opencode, ...) with drift-doctor. Use when the user asks which rule files an agent actually loads, suspects shadowed or duplicated agent rules, has broken MCP server or hook wiring across CLI configs, or wants an agent-setup health check. Runs read-only; findings include suggested fixes the agent applies itself.
+description: Diagnose or bootstrap a multi-CLI agent coding setup with drift-doctor. Use when the user asks what an agent loads, wants a new agent to match their workflow, switches harnesses, or suspects stale skills, rules, MCP, or hooks. Runs read-only; target plans tell the invoking agent what to inspect or configure.
 ---
 
 # drift-doctor
@@ -21,6 +21,17 @@ do not retry in a loop). Advisory warnings still appear in the report. Use
 `--pretty` only when a human reads the output directly; parse the JSON
 otherwise.
 
+For a new-agent setup, identify the current harness, select its exact id from
+`coverage.clis[]`, then run:
+
+```
+npx -y drift-doctor --target <current-cli-id>
+```
+
+Do not infer the id from the model or map model roles. Use the harness running
+this skill. If its id is absent or ambiguous, report that boundary instead of
+guessing.
+
 ## Acting on the report
 
 - `loadPaths[]` — what each CLI would load per scope (`loads` +
@@ -33,6 +44,14 @@ otherwise.
   (`path`, `cli`, `server`, `event`, `hops`, `definitions`, `source`,
   `verified`). Evidence entries carry a file path and, for JSON, an RFC 6901
   pointer. The schema versions with the report's `version` field.
+- `bootstrap` — the current harness's target setup. Follow `steps[]` in order.
+  Apply a `configure` step only at its named destination, preserve the cited
+  peer evidence, and never overwrite an existing file. A `resolve-finding`
+  step needs the same user judgment as the underlying finding. An `inspect`
+  step is an explicit unknown, not permission to guess. Finish with the
+  `verify` rerun.
+- `comparison` — checked differences for `--compare FROM TO`; unknown means the
+  static evidence cannot prove equivalence.
 - Apply fixes through your own tools, one finding at a time, after
   showing the user the finding and its `suggestedFix`. Do not batch-
   apply silently: several kinds (shadowing, drifted MCP servers) have a
@@ -47,5 +66,7 @@ otherwise.
 - Never edit files based on `loadPaths` alone; only `findings` assert
   something is broken.
 - Env values in MCP configs are never read; don't work around that.
+- Never copy raw MCP URLs, arguments, environment values, or hook handler
+  commands into chat or a new config. Preserve references and secret names.
 - The tool is static: it cannot tell whether a hook fired recently or
   an MCP server answers. Don't claim otherwise.
