@@ -545,3 +545,40 @@ test("Kilo loads the first instruction filename across ancestors and migrated ru
 		],
 	);
 });
+
+test("Crush loads cwd context, recursive Cursor rules, and global context", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "root rules do not load from a nested cwd",
+		"packages/app/CLAUDE.local.md": "local claude",
+		"packages/app/AGENTS.md": "local agents",
+		"packages/app/.cursor/rules/base.txt": "base",
+		"packages/app/.cursor/rules/deep/rule.md": "deep",
+	});
+	const homeDir = makeTree({
+		".config/crush/CRUSH.md": "global crush",
+		".config/AGENTS.md": "global agents",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "crush", "project").files.map(({ path }) => path),
+		[
+			join(root, "packages", "app", "CLAUDE.local.md"),
+			join(root, "packages", "app", "AGENTS.md"),
+			join(root, "packages", "app", ".cursor", "rules", "base.txt"),
+			join(root, "packages", "app", ".cursor", "rules", "deep", "rule.md"),
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "crush", "user").files.map(({ path }) => path),
+		[
+			join(homeDir, ".config", "crush", "CRUSH.md"),
+			join(homeDir, ".config", "AGENTS.md"),
+		],
+	);
+});

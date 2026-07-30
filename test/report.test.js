@@ -584,6 +584,39 @@ test("target bootstrap names each Roo migration surface", () => {
 	);
 });
 
+test("target bootstrap reports Crush workflow surfaces", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "rules",
+		"crush.json": JSON.stringify({
+			mcp: { docs: { type: "http", url: "https://example.com/mcp" } },
+			hooks: { pre_tool_use: [{ command: "node ./hook.js" }] },
+		}),
+		"hook.js": "",
+		".crush/skills/review/SKILL.md":
+			"---\nname: review\ndescription: review code\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ crush: "", node: "" }),
+		runVersion: () => "crush version v0.87.0",
+		env: {},
+		targetId: "crush",
+	});
+
+	assert.deepEqual(
+		report.bootstrap?.surfaces
+			.filter(({ scope }) => scope === "project")
+			.map(({ name, state }) => ({ name, state })),
+		[
+			{ name: "rules", state: "loaded" },
+			{ name: "mcp", state: "declared" },
+			{ name: "hooks", state: "declared" },
+			{ name: "skills", state: "discovered" },
+		],
+	);
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

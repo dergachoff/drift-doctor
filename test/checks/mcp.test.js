@@ -464,3 +464,67 @@ test("Kilo checks JSONC walk-up and legacy project MCP", () => {
 		[["missing-binary", "legacy"]],
 	);
 });
+
+test("Crush requires transport types and loads only the nearest workspace state", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"crush.json": JSON.stringify({
+			mcp: { missingType: { command: "node" } },
+		}),
+		".crush/crush.json": JSON.stringify({
+			mcp: { shadowed: { type: "stdio", command: "missing-shadowed" } },
+		}),
+		"packages/app/.crush/crush.json": JSON.stringify({
+			mcp: { local: { type: "stdio", command: "node" } },
+		}),
+	});
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(
+		findings.map(({ kind, server }) => [kind, server]),
+		[["invalid-entry", "missingType"]],
+	);
+	assert.match(findings[0].message, /unsupported "type"/);
+});
+
+test("Crush does not adopt parent config outside Git", () => {
+	const parent = makeTree({
+		"crush.json": JSON.stringify({
+			mcp: { stray: { type: "stdio", command: "missing-parent" } },
+		}),
+		"project/.crush/crush.json": JSON.stringify({
+			mcp: { local: { type: "stdio", command: "node" } },
+		}),
+	});
+	const findings = checkMcp({
+		cwd: join(parent, "project"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(findings, []);
+});
+
+test("Crush stops workspace config lookup at the nearest data directory", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".crush/crush.json": JSON.stringify({
+			mcp: { stray: { type: "stdio", command: "missing-parent" } },
+		}),
+		"packages/app/.crush/.keep": "",
+	});
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(findings, []);
+});

@@ -126,6 +126,13 @@
 			"versionOutput": "7.4.17",
 			"checkedSurfaces": ["rules-core", "mcp-native", "skills-local"],
 			"unsupportedSurfaces": ["rules-roo", "mcp-roo", "skills-roo"]
+		},
+		{
+			"id": "crush",
+			"command": "crush",
+			"versionOutput": "crush version v0.87.0",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": []
 		}
 	]
 }

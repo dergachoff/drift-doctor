@@ -250,3 +250,30 @@ test("Kilo discovers portable and Kilo skills through the Git root", () => {
 	]);
 	assert.deepEqual(result.findings, []);
 });
+
+test("Crush discovers global plus cwd and Git-root skills", () => {
+	const skill = (/** @type {string} */ name) =>
+		`---\nname: ${name}\ndescription: ${name} skill\n---\n`;
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".agents/skills/root/SKILL.md": skill("root"),
+		"packages/app/.crush/skills/local/SKILL.md": skill("local"),
+	});
+	const homeDir = makeTree({
+		".config/crush/skills/user/SKILL.md": skill("user"),
+		".config/agents/skills/portable/SKILL.md": skill("portable"),
+	});
+	const result = inspectSkills({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"local",
+		"portable",
+		"root",
+		"user",
+	]);
+	assert.deepEqual(result.findings, []);
+});

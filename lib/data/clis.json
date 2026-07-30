@@ -1835,5 +1835,225 @@
 				"baseDir": "~"
 			}
 		]
+	},
+	{
+		"id": "crush",
+		"name": "Crush",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/charmbracelet/crush/releases/tag/v0.87.0",
+			"https://github.com/charmbracelet/crush/blob/v0.87.0/README.md",
+			"https://github.com/charmbracelet/crush/blob/v0.87.0/internal/config/config.go",
+			"https://github.com/charmbracelet/crush/blob/v0.87.0/internal/config/load.go",
+			"https://github.com/charmbracelet/crush/blob/v0.87.0/internal/agent/prompt/prompt.go",
+			"https://github.com/charmbracelet/crush/blob/v0.87.0/internal/skills/skills.go",
+			"https://github.com/charmbracelet/crush/blob/v0.87.0/internal/skills/builtin/crush-hooks/SKILL.md"
+		],
+		"detect": {
+			"commands": ["crush"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.87.0"
+		},
+		"configHome": {
+			"env": "XDG_CONFIG_HOME",
+			"default": "~/.config"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "/etc/crush/crush.json",
+				"serversKey": "mcp",
+				"types": ["stdio", "sse", "http"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/crush/crush.json",
+				"serversKey": "mcp",
+				"types": ["stdio", "sse", "http"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.local/share/crush/crush.json",
+				"serversKey": "mcp",
+				"types": ["stdio", "sse", "http"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": "crush.json",
+				"walkUp": "bounded",
+				"serversKey": "mcp",
+				"types": ["stdio", "sse", "http"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".crush.json",
+				"walkUp": "bounded",
+				"serversKey": "mcp",
+				"types": ["stdio", "sse", "http"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".crush/crush.json",
+				"walkUp": "nearest-directory",
+				"serversKey": "mcp",
+				"types": ["stdio", "sse", "http"],
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args",
+				"notes": "CRUSH_GLOBAL_CONFIG, CRUSH_GLOBAL_DATA, XDG_DATA_HOME, Windows LOCALAPPDATA data config, --data-dir, and options.data_directory remain unknown."
+			}
+		],
+		"hooks": {
+			"shape": "commands",
+			"surface": "hooks",
+			"eventNormalization": "case-insensitive-snake",
+			"docsUrl": "https://github.com/charmbracelet/crush/blob/v0.87.0/internal/skills/builtin/crush-hooks/SKILL.md",
+			"events": ["PreToolUse"],
+			"locations": [
+				{
+					"scope": "user",
+					"path": "/etc/crush/crush.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.config/crush/crush.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.local/share/crush/crush.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": "crush.json",
+					"walkUp": "bounded",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".crush.json",
+					"walkUp": "bounded",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".crush/crush.json",
+					"walkUp": "nearest-directory",
+					"hooksKey": "hooks",
+					"notes": "Invalid matcher regexes and alternate global/data roots remain unknown."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"collision": "last-wins",
+			"requireDescription": true,
+			"locations": [
+				{
+					"scope": "user",
+					"path": "~/.config/crush/skills",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.config/agents/skills",
+					"recursive": true
+				},
+				{ "scope": "user", "path": "~/.agents/skills", "recursive": true },
+				{ "scope": "user", "path": "~/.claude/skills", "recursive": true },
+				{ "scope": "project", "path": ".agents/skills", "recursive": true },
+				{ "scope": "project", "path": ".crush/skills", "recursive": true },
+				{ "scope": "project", "path": ".claude/skills", "recursive": true },
+				{ "scope": "project", "path": ".cursor/skills", "recursive": true },
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".crush/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".claude/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".cursor/skills",
+					"root": "git-root",
+					"recursive": true
+				}
+			],
+			"notes": "CRUSH_SKILLS_DIR, configured options.skills_paths, Windows LOCALAPPDATA roots, disabled skills, and built-in skills remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": [
+					".github/copilot-instructions.md",
+					".cursorrules",
+					"CLAUDE.md",
+					"CLAUDE.local.md",
+					"GEMINI.md",
+					"gemini.md",
+					"crush.md",
+					"crush.local.md",
+					"Crush.md",
+					"Crush.local.md",
+					"CRUSH.md",
+					"CRUSH.local.md",
+					"AGENTS.md",
+					"agents.md",
+					"Agents.md"
+				],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "cwd" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".cursor/rules"],
+				"directory": true,
+				"recursive": true,
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "cwd" },
+				"notes": "Configured options.context_paths and per-agent context_paths remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["CRUSH.md"],
+				"baseDir": "~/.config/crush"
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.config",
+				"notes": "CRUSH_GLOBAL_CONFIG and configured options.global_context_paths remain unknown."
+			}
+		]
 	}
 ]

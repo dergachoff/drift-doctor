@@ -515,3 +515,32 @@ test("Qwen checks workspace-root event matcher hooks", () => {
 
 	assert.deepEqual(findings, []);
 });
+
+test("Crush normalizes hook events and loads only nearest workspace hooks", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"crush.json": JSON.stringify({
+			hooks: {
+				pre_tool_use: [{ command: "node ./missing.js" }],
+			},
+		}),
+		".crush/crush.json": JSON.stringify({
+			hooks: { PreToolUse: [{ command: "missing-shadowed" }] },
+		}),
+		"packages/app/.crush/crush.json": JSON.stringify({
+			hooks: { PRETOOLUSE: [{ command: "node ./present.js" }] },
+		}),
+		"packages/app/present.js": "",
+	});
+	const findings = checkHooks({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].event, "PreToolUse");
+	assert.equal(findings[0].kind, "missing-script");
+	assert.match(findings[0].command ?? "", /missing\.js/);
+});

@@ -110,7 +110,10 @@ test("cli data table is well-formed", () => {
 				`${label}: bad format`,
 			);
 			assert.ok(
-				loc.walkUp === undefined || typeof loc.walkUp === "boolean",
+				loc.walkUp === undefined ||
+					typeof loc.walkUp === "boolean" ||
+					loc.walkUp === "bounded" ||
+					loc.walkUp === "nearest-directory",
 				`${label}: bad walkUp`,
 			);
 			assert.ok(
@@ -126,6 +129,11 @@ test("cli data table is well-formed", () => {
 				loc.remoteKeys === undefined ||
 					(Array.isArray(loc.remoteKeys) && loc.remoteKeys.length > 0),
 				`${label}: bad remoteKeys`,
+			);
+			assert.ok(
+				loc.types === undefined ||
+					(Array.isArray(loc.types) && loc.types.length > 0),
+				`${label}: bad types`,
 			);
 			assert.ok(
 				loc.disabledKey === undefined || Boolean(loc.disabledKey),
@@ -181,6 +189,11 @@ test("cli data table is well-formed", () => {
 			);
 			assert.ok(cli.hooks.events.length > 0, `${label}: events required`);
 			assert.ok(
+				cli.hooks.eventNormalization === undefined ||
+					cli.hooks.eventNormalization === "case-insensitive-snake",
+				`${label}: bad event normalization`,
+			);
+			assert.ok(
 				(cli.hooks.directEvents ?? []).every((event) =>
 					cli.hooks?.events.includes(event),
 				),
@@ -215,6 +228,13 @@ test("cli data table is well-formed", () => {
 				assert.ok(
 					loc.root === undefined || loc.root === "git-root",
 					`${label}: bad root`,
+				);
+				assert.ok(
+					loc.walkUp === undefined ||
+						typeof loc.walkUp === "boolean" ||
+						loc.walkUp === "bounded" ||
+						loc.walkUp === "nearest-directory",
+					`${label}: bad walkUp`,
 				);
 				assert.ok(
 					loc.directory === undefined || typeof loc.directory === "boolean",
@@ -304,10 +324,17 @@ test("cli data table is well-formed", () => {
 					`${label}: coLoad must be boolean`,
 				);
 			}
-			if (rule.directory) {
+			if (rule.directory && rule.extensions !== undefined) {
 				assert.ok(
 					Array.isArray(rule.extensions) && rule.extensions.length > 0,
-					`${label}: directory rules need extensions`,
+					`${label}: bad directory extensions`,
+				);
+			}
+			if (rule.recursive !== undefined) {
+				assert.equal(
+					rule.directory,
+					true,
+					`${label}: recursive needs directory`,
 				);
 			}
 			if (rule.acceptFile !== undefined) {

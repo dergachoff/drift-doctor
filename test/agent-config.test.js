@@ -355,6 +355,40 @@ test("XDG_CONFIG_HOME relocates only Kilo's XDG user config", () => {
 	);
 });
 
+test("XDG_CONFIG_HOME relocates Crush config, rules, and skills", () => {
+	const configHome = makeTree({});
+	const homeDir = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "crush"),
+		cwd: makeTree({}),
+		homeDir,
+		env: { XDG_CONFIG_HOME: configHome },
+	});
+	const crush = result.clis[0];
+
+	assert.ok(
+		crush.mcp?.some(
+			(location) => location.path === join(configHome, "crush", "crush.json"),
+		),
+	);
+	assert.ok(
+		crush.skills?.locations.some(
+			(location) => location.path === join(configHome, "agents", "skills"),
+		),
+	);
+	assert.deepEqual(
+		crush.rules
+			.filter(({ scope }) => scope === "user")
+			.map(({ baseDir }) => baseDir),
+		[join(configHome, "crush"), configHome],
+	);
+	assert.ok(
+		crush.mcp?.some(
+			(location) => location.path === "~/.local/share/crush/crush.json",
+		),
+	);
+});
+
 test("QWEN_HOME expands relative and tilde paths", () => {
 	const cwd = makeTree({});
 	const homeDir = makeTree({});
