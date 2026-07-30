@@ -335,12 +335,66 @@
 		"id": "cursor",
 		"name": "Cursor CLI",
 		"verified": "2026-07-30",
-		"sources": ["https://docs.cursor.com/en/cli/installation"],
+		"sources": [
+			"https://cursor.com/docs/cli/installation",
+			"https://cursor.com/docs/cli/using",
+			"https://cursor.com/docs/context/rules",
+			"https://cursor.com/docs/context/model-context-protocol",
+			"https://cursor.com/docs/cli/reference/parameters",
+			"https://cursor.com/changelog/cli-jan-16-2026",
+			"https://cursor.com/changelog/2-4"
+		],
 		"detect": {
 			"commands": ["cursor-agent"],
 			"versionArgs": ["--version"],
 			"verifiedVersion": "2025.09.18-7ae6800"
 		},
-		"rules": []
+		"ruleSurface": "rules-root-files",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".cursor/mcp.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.cursor/mcp.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args"
+			}
+		],
+		"unsupportedConfigs": [
+			{
+				"surface": "hooks",
+				"locations": [
+					{ "scope": "project", "path": ".cursor/hooks.json" },
+					{ "scope": "user", "path": "~/.cursor/hooks.json" }
+				],
+				"reason": "Cursor CLI lifecycle hooks were added in January 2026, after this verified September 2025 build.",
+				"suggestedFix": "Upgrade Cursor CLI before expecting these hooks to fire; keep the file if Cursor IDE still uses it."
+			},
+			{
+				"surface": "skills",
+				"locations": [
+					{ "scope": "project", "path": ".agents/skills" },
+					{ "scope": "project", "path": ".cursor/skills" },
+					{ "scope": "user", "path": "~/.agents/skills" },
+					{ "scope": "user", "path": "~/.cursor/skills" }
+				],
+				"reason": "Cursor added Agent Skills in version 2.4, after this verified September 2025 CLI build.",
+				"suggestedFix": "Upgrade Cursor CLI for Agent Skills support; keep shared .agents skills used by other agents."
+			}
+		],
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", "CLAUDE.md", ".cursorrules"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "root" },
+				"notes": "Root markdown and legacy rule files are checked. Structured .cursor/rules, user/team rules, nested workspaces, hooks, and skills remain unknown for this installed CLI version."
+			}
+		]
 	}
 ]

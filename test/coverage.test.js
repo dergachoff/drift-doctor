@@ -5,11 +5,17 @@ import { resolveCoverage } from "../lib/coverage.js";
 import { loadClis } from "../lib/data/clis.js";
 import { makeTree } from "./helpers.js";
 
-test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
-	const pathEnv = makeTree({ codex: "", omp: "", opencode: "" });
+test("coverage reports checked and undetected CLIs", () => {
+	const pathEnv = makeTree({
+		codex: "",
+		"cursor-agent": "",
+		omp: "",
+		opencode: "",
+	});
 	/** @type {Record<string, string>} */
 	const output = {
 		codex: "codex-cli 0.146.0",
+		"cursor-agent": "2025.09.18-7ae6800",
 		omp: "omp/17.2.0",
 		opencode: "1.18.9",
 	};
@@ -19,8 +25,8 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 		runVersion: (path) => output[basename(path)],
 	});
 
-	assert.equal(coverage.detected, 3);
-	assert.equal(coverage.checked, 3);
+	assert.equal(coverage.detected, 4);
+	assert.equal(coverage.checked, 4);
 	assert.deepEqual(coverage.checks, [
 		"load-paths",
 		"shadowing",
@@ -28,6 +34,7 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 		"mcp",
 		"hooks",
 		"skills",
+		"compatibility",
 	]);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "opencode")?.status,
@@ -45,6 +52,14 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 		coverage.clis.find((cli) => cli.id === "omp")?.checkedSurfaces,
 		["rules-core", "mcp-native", "skills-native"],
 	);
+	assert.deepEqual(
+		coverage.clis.find((cli) => cli.id === "cursor")?.checkedSurfaces,
+		["rules-root-files", "mcp"],
+	);
+	assert.deepEqual(
+		coverage.clis.find((cli) => cli.id === "cursor")?.unsupportedSurfaces,
+		["hooks", "skills"],
+	);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "claude-code")?.status,
 		"not-detected",
@@ -52,19 +67,20 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 });
 
 test("an installed version outside the verified version is not checked", () => {
-	const pathEnv = makeTree({ opencode: "" });
+	const pathEnv = makeTree({ "cursor-agent": "" });
 	const coverage = resolveCoverage({
 		clis: loadClis(),
 		pathEnv,
-		runVersion: () => "opencode 1.19.0",
+		runVersion: () => "cursor-agent 2.4.0",
 	});
-	const opencode = coverage.clis.find((cli) => cli.id === "opencode");
+	const cursor = coverage.clis.find((cli) => cli.id === "cursor");
 
 	assert.equal(coverage.detected, 1);
 	assert.equal(coverage.checked, 0);
-	assert.equal(opencode?.version, "1.19.0");
-	assert.equal(opencode?.status, "unverified-version");
-	assert.deepEqual(opencode?.checkedSurfaces, []);
+	assert.equal(cursor?.version, "2.4.0");
+	assert.equal(cursor?.status, "unverified-version");
+	assert.deepEqual(cursor?.checkedSurfaces, []);
+	assert.deepEqual(cursor?.unsupportedSurfaces, []);
 });
 
 test("a failed version command leaves installed CLI coverage unknown", () => {

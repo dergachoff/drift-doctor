@@ -217,3 +217,45 @@ test("search stops at the git root when the walk-up limit is unpinned", () => {
 	const project = pick(resolutions, "opencode", "project");
 	assert.deepEqual(project.files, []);
 });
+
+test("Cursor co-loads root instruction files but not nested copies", () => {
+	const root = makeTree({
+		".git/HEAD": "",
+		"AGENTS.md": "root agents",
+		"CLAUDE.md": "root claude",
+		".cursorrules": "legacy root rules",
+		"sub/AGENTS.md": "nested agents",
+	});
+	const cursor = loadClis().filter((cli) => cli.id === "cursor");
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "sub"),
+		homeDir: EMPTY_HOME,
+		clis: cursor,
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "cursor", "project").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(root, "AGENTS.md"), true],
+			[join(root, "CLAUDE.md"), true],
+			[join(root, ".cursorrules"), true],
+		],
+	);
+});
+
+test("Cursor treats cwd as the project root outside git", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const cursor = loadClis().filter((cli) => cli.id === "cursor");
+
+	assert.deepEqual(
+		pick(
+			resolveLoadPaths({ cwd, homeDir: EMPTY_HOME, clis: cursor }),
+			"cursor",
+			"project",
+		).files.map(({ path }) => path),
+		[join(cwd, "AGENTS.md")],
+	);
+});

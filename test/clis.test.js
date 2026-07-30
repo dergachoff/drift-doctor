@@ -5,7 +5,7 @@ import { loadClis } from "../lib/data/clis.js";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\//;
 const WALK_UP_LIMITS = new Set(["git-root", "fs-root", "unknown"]);
-const WALK_UP_MODES = new Set(["nearest", "concatenate"]);
+const WALK_UP_MODES = new Set(["nearest", "concatenate", "root"]);
 
 test("cli data table is well-formed", () => {
 	const clis = loadClis();
@@ -51,7 +51,8 @@ test("cli data table is well-formed", () => {
 			cli.ruleSurface === undefined ||
 				cli.ruleSurface === "rules" ||
 				cli.ruleSurface === "rules-user-config" ||
-				cli.ruleSurface === "rules-core",
+				cli.ruleSurface === "rules-core" ||
+				cli.ruleSurface === "rules-root-files",
 			`${cli.id}: bad rule surface`,
 		);
 		assert.ok(

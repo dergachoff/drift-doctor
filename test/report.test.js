@@ -149,6 +149,45 @@ test("config for an unverified CLI is not diagnosed", () => {
 	);
 });
 
+test("old Cursor reports unsupported configured surfaces", () => {
+	const cwd = makeTree({
+		".agents/skills/review/SKILL.md": "",
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+	});
+	const homeDir = makeTree({ ".cursor/hooks.json": "{}" });
+	const cursorPath = makeTree({ "cursor-agent": "" });
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: cursorPath,
+		runVersion: () => "2025.09.18-7ae6800",
+		env: {},
+	});
+	const out = formatPretty(report, { homeDir });
+
+	assert.deepEqual(
+		report.findings.map(({ check, severity, confidence }) => ({
+			check,
+			severity,
+			confidence,
+		})),
+		[
+			{
+				check: "compatibility",
+				severity: "warning",
+				confidence: "confirmed",
+			},
+			{
+				check: "compatibility",
+				severity: "warning",
+				confidence: "confirmed",
+			},
+		],
+	);
+	assert.match(out, /rules-root-files, mcp checked; hooks, skills unsupported/);
+});
+
 test("pretty collapses paths, repeats no state words, defaults to no ANSI", () => {
 	const homeDir = makeTree({ ".claude/CLAUDE.md": "rules" });
 	const cwd = makeTree({ "AGENTS.md": "rules" });

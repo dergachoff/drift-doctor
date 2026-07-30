@@ -153,3 +153,32 @@ test("OMP native project MCP config is checked", () => {
 		!allFindings.some((entry) => entry.path === join(cwd, ".omp", ".mcp.json")),
 	);
 });
+
+test("Cursor global MCP config is checked", () => {
+	const homeDir = makeTree({
+		".cursor/mcp.json": JSON.stringify({
+			mcpServers: { broken: { command: "no-such-binary-xyz" } },
+		}),
+	});
+	const finding = run(makeTree({}), homeDir).find(
+		(entry) => entry.path === join(homeDir, ".cursor", "mcp.json"),
+	);
+
+	assert.equal(finding?.kind, "missing-binary");
+	assert.equal(finding?.server, "broken");
+});
+
+test("Cursor project MCP config resolves from the git root", () => {
+	const root = makeTree({
+		".cursor/mcp.json": JSON.stringify({
+			mcpServers: { broken: { command: "no-such-binary-xyz" } },
+		}),
+		".git/HEAD": "ref: refs/heads/main",
+		"packages/app/.keep": "",
+	});
+	const finding = run(join(root, "packages", "app"), makeTree({})).find(
+		(entry) => entry.path === join(root, ".cursor", "mcp.json"),
+	);
+
+	assert.equal(finding?.kind, "missing-binary");
+});
