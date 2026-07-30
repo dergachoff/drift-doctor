@@ -76,3 +76,30 @@ test("an unreadable manifest becomes a finding instead of a crash", () => {
 	assert.equal(result.findings.length, 1);
 	assert.equal(result.findings[0].kind, "unreadable-manifest");
 });
+
+test("discovers OMP native project and user skills", () => {
+	const cwd = makeTree({
+		".git/HEAD": "",
+		".omp/skills/review/SKILL.md": skill("review", "repo workflow"),
+		".omp/skills/fallback/SKILL.md":
+			"---\ndescription: fallback name\n---\n\nbody\n",
+		".omp/skills/disabled/SKILL.md":
+			"---\nname: disabled\ndescription: disabled skill\nenabled: false\n---\n",
+		".omp/skills/broken/SKILL.md": "---\nname: broken\n---\n",
+		".omp/skills/.hidden/SKILL.md": skill("hidden", "hidden skill"),
+	});
+	const homeDir = makeTree({
+		".omp/agent/skills/review/SKILL.md": skill("review", "user workflow"),
+	});
+	const omp = loadClis().filter((cli) => cli.id === "omp");
+	const result = inspectSkills({ cwd, homeDir, clis: omp });
+
+	assert.equal(result.skills.length, 3);
+	assert.deepEqual(result.skills.map((entry) => entry.name).sort(), [
+		"fallback",
+		"review",
+		"review",
+	]);
+	assert.equal(result.findings.length, 1);
+	assert.equal(result.findings[0].name, "broken");
+});

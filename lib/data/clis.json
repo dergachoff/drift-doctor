@@ -68,13 +68,15 @@
 				"scope": "project",
 				"path": ".mcp.json",
 				"serversKey": "mcpServers",
-				"commandStyle": "string-args"
+				"commandStyle": "string-args",
+				"urlRequiresType": true
 			},
 			{
 				"scope": "user",
 				"path": "~/.claude.json",
 				"serversKey": "mcpServers",
 				"commandStyle": "string-args",
+				"urlRequiresType": true,
 				"notes": "Per-project local-scope servers live under projects[<path>].mcpServers in the same file and are not read yet."
 			}
 		],
@@ -242,14 +244,92 @@
 		"name": "OMP",
 		"verified": "2026-07-30",
 		"sources": [
-			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/package.json"
+			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/package.json",
+			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/discovery/builtin.ts",
+			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/discovery/agents-md.ts",
+			"https://github.com/can1357/oh-my-pi/blob/main/packages/utils/src/dirs.ts"
 		],
 		"detect": {
 			"commands": ["omp"],
 			"versionArgs": ["--version"],
 			"verifiedVersion": "17.2.0"
 		},
-		"rules": []
+		"configHome": {
+			"env": "PI_CODING_AGENT_DIR",
+			"default": "~/.omp/agent"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".omp/mcp.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args",
+				"coerceBooleanStrings": true,
+				"skipEmpty": true
+			},
+			{
+				"scope": "project",
+				"path": ".omp/.mcp.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args",
+				"coerceBooleanStrings": true,
+				"skipEmpty": true
+			},
+			{
+				"scope": "user",
+				"path": "~/.omp/agent/mcp.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args",
+				"coerceBooleanStrings": true,
+				"skipEmpty": true
+			},
+			{
+				"scope": "user",
+				"path": "~/.omp/agent/.mcp.json",
+				"serversKey": "mcpServers",
+				"commandStyle": "string-args",
+				"coerceBooleanStrings": true,
+				"skipEmpty": true,
+				"notes": "Only native OMP MCP files are checked; imported provider and plugin MCP definitions remain unknown."
+			}
+		],
+		"skills": {
+			"surface": "skills-native",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"nameFallback": "directory",
+			"manifestEnabled": true,
+			"ignoreHidden": true,
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".omp/skills",
+					"walkUp": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.omp/agent/skills"
+				}
+			],
+			"notes": "Native OMP authoring roots only; imported providers, managed skills, extensions, filters, and disabled providers remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md"],
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Standalone AGENTS.md files are checked. Project .omp context and rules directories plus imported providers remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md", "RULES.md"],
+				"coLoad": true,
+				"skipEmpty": true,
+				"baseDir": "~/.omp/agent"
+			}
+		]
 	},
 	{
 		"id": "cursor",

@@ -94,3 +94,38 @@ test("fallback filenames accept TOML strings, comments, and multiline arrays", (
 		"nested\\AGENTS.md",
 	]);
 });
+
+test("OMP agent dir relocates user rules, MCP, and skills", () => {
+	const agentDir = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "omp"),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { PI_CODING_AGENT_DIR: agentDir },
+	});
+	const omp = result.clis[0];
+
+	assert.ok(
+		omp.rules.every(
+			(rule) => rule.scope === "project" || rule.baseDir === agentDir,
+		),
+	);
+	assert.ok(
+		omp.mcp
+			?.filter((location) => location.scope === "user")
+			.every((location) => location.path.startsWith(agentDir)),
+	);
+	assert.equal(
+		omp.mcp?.find((location) => location.scope === "project")?.path,
+		".omp/mcp.json",
+	);
+	assert.equal(
+		omp.skills?.locations.find((location) => location.scope === "user")?.path,
+		join(agentDir, "skills"),
+	);
+	assert.equal(
+		omp.skills?.locations.find((location) => location.scope === "project")
+			?.path,
+		".omp/skills",
+	);
+});

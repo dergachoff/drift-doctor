@@ -50,8 +50,15 @@ test("cli data table is well-formed", () => {
 		assert.ok(
 			cli.ruleSurface === undefined ||
 				cli.ruleSurface === "rules" ||
-				cli.ruleSurface === "rules-user-config",
+				cli.ruleSurface === "rules-user-config" ||
+				cli.ruleSurface === "rules-core",
 			`${cli.id}: bad rule surface`,
+		);
+		assert.ok(
+			cli.mcpSurface === undefined ||
+				cli.mcpSurface === "mcp" ||
+				cli.mcpSurface === "mcp-native",
+			`${cli.id}: bad MCP surface`,
 		);
 		for (const command of cli.detect.commands) {
 			assert.match(command, /^[a-z0-9-]+$/, `${cli.id}: bad command`);
@@ -110,8 +117,19 @@ test("cli data table is well-formed", () => {
 			assert.ok(
 				cli.skills.surface === undefined ||
 					cli.skills.surface === "skills" ||
-					cli.skills.surface === "skills-local",
+					cli.skills.surface === "skills-local" ||
+					cli.skills.surface === "skills-native",
 				`${cli.id}: bad skill surface`,
+			);
+			assert.ok(
+				cli.skills.collision === undefined ||
+					cli.skills.collision === "first-wins",
+				`${cli.id}: bad skill collision behavior`,
+			);
+			assert.ok(
+				cli.skills.nameFallback === undefined ||
+					cli.skills.nameFallback === "directory",
+				`${cli.id}: bad skill name fallback`,
 			);
 			for (const loc of cli.skills.locations) {
 				assert.ok(

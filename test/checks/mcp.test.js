@@ -129,3 +129,27 @@ test("clean configs produce no findings", () => {
 	});
 	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
 });
+
+test("OMP native project MCP config is checked", () => {
+	const cwd = makeTree({
+		".omp/.mcp.json": "",
+		".omp/mcp.json": JSON.stringify({
+			mcpServers: {
+				broken: { command: "no-such-binary-xyz" },
+				off: { command: "also-missing", enabled: "FALSE" },
+				remote: { url: "https://example.com/mcp" },
+			},
+		}),
+	});
+	const allFindings = run(cwd);
+	const findings = allFindings.filter(
+		(entry) => entry.path === join(cwd, ".omp", "mcp.json"),
+	);
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "missing-binary");
+	assert.equal(findings[0].server, "broken");
+	assert.ok(
+		!allFindings.some((entry) => entry.path === join(cwd, ".omp", ".mcp.json")),
+	);
+});

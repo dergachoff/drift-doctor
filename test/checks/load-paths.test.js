@@ -147,6 +147,17 @@ test("Codex global override wins only when it is non-empty", () => {
 	);
 });
 
+test("OMP skips empty user context and sticky-rule files", () => {
+	const homeDir = makeTree({
+		".omp/agent/AGENTS.md": "",
+		".omp/agent/RULES.md": "",
+	});
+	const omp = loadClis().filter((cli) => cli.id === "omp");
+	const resolutions = resolveLoadPaths({ cwd: homeDir, homeDir, clis: omp });
+
+	assert.deepEqual(pick(resolutions, "omp", "user").files, []);
+});
+
 test("user fallback is masked when the primary global file exists", () => {
 	const homeDir = makeTree({
 		".config/opencode/AGENTS.md": "global rules",
