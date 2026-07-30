@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadClis } from "../lib/data/clis.js";
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const URL_RE = /^https?:\/\//;
+const WALK_UP_LIMITS = new Set(["git-root", "fs-root", "unknown"]);
+const WALK_UP_MODES = new Set(["nearest", "concatenate"]);
+
+test("cli data table is well-formed", () => {
+	const clis = loadClis();
+	assert.ok(clis.length > 0, "table must not be empty");
+
+	const ids = new Set();
+	for (const cli of clis) {
+		assert.match(cli.id, /^[a-z0-9-]+$/, `${cli.id}: id format`);
+		assert.ok(!ids.has(cli.id), `${cli.id}: duplicate id`);
+		ids.add(cli.id);
+
+		assert.ok(cli.name, `${cli.id}: name required`);
+		assert.match(
+			cli.verified,
+			DATE_RE,
+			`${cli.id}: verified must be YYYY-MM-DD`,
+		);
+		assert.ok(
+			!Number.isNaN(Date.parse(cli.verified)),
+			`${cli.id}: verified must be a real date`,
+		);
+		assert.ok(
+			cli.sources.length > 0,
+			`${cli.id}: at least one source required`,
+		);
+		for (const source of cli.sources) {
+			assert.match(
+				source,
+				URL_RE,
+				`${cli.id}: source must be a URL: ${source}`,
+			);
+		}
+
+		assert.ok(
+			cli.rules.length > 0,
+			`${cli.id}: at least one rule location required`,
+		);
+		for (const rule of cli.rules) {
+			const label = `${cli.id} ${rule.scope}`;
+			assert.ok(
+				rule.scope === "project" || rule.scope === "user",
+				`${label}: bad scope`,
+			);
+			assert.ok(rule.filenames.length > 0, `${label}: filenames required`);
+			for (const filename of rule.filenames) {
+				assert.ok(filename, `${label}: empty filename`);
+			}
+			if (rule.scope === "user") {
+				assert.ok(rule.baseDir, `${label}: user scope needs baseDir`);
+				assert.equal(
+					rule.walkUp,
+					undefined,
+					`${label}: user scope cannot walkUp`,
+				);
+			} else {
+				assert.ok(rule.walkUp, `${label}: project scope needs walkUp`);
+				assert.ok(
+					WALK_UP_LIMITS.has(rule.walkUp.limit),
+					`${label}: bad walkUp limit`,
+				);
+				assert.ok(
+					WALK_UP_MODES.has(rule.walkUp.mode),
+					`${label}: bad walkUp mode`,
+				);
+			}
+		}
+	}
+});

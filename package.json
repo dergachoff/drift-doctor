@@ -17,9 +17,12 @@
 	],
 	"scripts": {
 		"test": "node --test",
-		"lint": "biome ci ."
+		"lint": "biome ci .",
+		"typecheck": "tsc"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.6"
+		"@biomejs/biome": "2.5.6",
+		"@types/node": "26.1.2",
+		"typescript": "7.0.2"
 	}
 }

@@ -1,0 +1,46 @@
+[
+	{
+		"id": "opencode",
+		"name": "opencode",
+		"verified": "2026-07-30",
+		"sources": ["https://opencode.ai/docs/rules/"],
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", "CLAUDE.md"],
+				"walkUp": { "limit": "unknown", "mode": "nearest" },
+				"notes": "Both present: only AGENTS.md is used. Docs state traversal up from cwd but do not pin where it stops. CLAUDE.md fallback and ~/.claude loading are disabled by OPENCODE_DISABLE_CLAUDE_CODE=1."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.config/opencode"
+			},
+			{
+				"scope": "user",
+				"filenames": ["CLAUDE.md"],
+				"baseDir": "~/.claude",
+				"notes": "Used only when no ~/.config/opencode/AGENTS.md exists; disabled by OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1."
+			}
+		]
+	},
+	{
+		"id": "claude-code",
+		"name": "Claude Code",
+		"verified": "2026-07-30",
+		"sources": ["https://docs.anthropic.com/en/docs/claude-code/memory"],
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["CLAUDE.md", "CLAUDE.local.md"],
+				"walkUp": { "limit": "fs-root", "mode": "concatenate" },
+				"notes": "Both files load per directory, CLAUDE.local.md appended after CLAUDE.md; ./.claude/CLAUDE.md is also a supported project location. Claude Code reads CLAUDE.md, not AGENTS.md."
+			},
+			{
+				"scope": "user",
+				"filenames": ["CLAUDE.md"],
+				"baseDir": "~/.claude"
+			}
+		]
+	}
+]
