@@ -481,6 +481,46 @@ test("target bootstrap reports Pi core surfaces and legacy hooks", () => {
 	);
 });
 
+test("target bootstrap reports Kiro default-engine surfaces", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+		".kiro/settings/mcp.json": JSON.stringify({
+			mcpServers: { docs: { url: "https://example.com/mcp" } },
+		}),
+		".kiro/agents/dev.json": JSON.stringify({
+			hooks: { agentSpawn: [{ command: "node" }] },
+		}),
+		".kiro/skills/review/SKILL.md":
+			"---\nname: review\ndescription: review code\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ "kiro-cli": "", node: "" }),
+		runVersion: () => "kiro-cli 2.15.2",
+		env: {},
+		targetId: "kiro-cli",
+	});
+
+	assert.equal(report.bootstrap?.target.status, "checked");
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) => surface.name === "rules" && surface.state === "loaded",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) => surface.name === "mcp" && surface.state === "declared",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) => surface.name === "skills" && surface.state === "discovered",
+		),
+	);
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

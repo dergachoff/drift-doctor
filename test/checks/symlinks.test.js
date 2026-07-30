@@ -31,6 +31,7 @@ test("dangling symlink is flagged", () => {
 		"antigravity-cli",
 		"cline-cli",
 		"pi",
+		"kiro-cli",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

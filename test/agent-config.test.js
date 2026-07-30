@@ -256,3 +256,31 @@ test("PI_CODING_AGENT_DIR relocates standalone Pi user surfaces", () => {
 		join(configHome, "hooks"),
 	);
 });
+
+test("KIRO_HOME relocates Kiro user surfaces together", () => {
+	const configHome = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "kiro-cli"),
+		cwd: makeTree({}),
+		homeDir: makeTree({}),
+		env: { KIRO_HOME: configHome },
+	});
+	const kiro = result.clis[0];
+
+	assert.equal(
+		kiro.rules.find((rule) => rule.scope === "user")?.baseDir,
+		join(configHome, "steering"),
+	);
+	assert.equal(
+		kiro.mcp?.find((location) => location.scope === "user")?.path,
+		join(configHome, "settings", "mcp.json"),
+	);
+	assert.equal(
+		kiro.hooks?.locations.find((location) => location.scope === "user")?.path,
+		join(configHome, "agents"),
+	);
+	assert.equal(
+		kiro.skills?.locations.find((location) => location.scope === "user")?.path,
+		join(configHome, "skills"),
+	);
+});

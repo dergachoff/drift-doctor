@@ -466,3 +466,24 @@ test("Cline hook command inference is platform-aware", () => {
 		"C:\\hooks\\PreToolUse.ps1",
 	]);
 });
+
+test("Kiro checks embedded hooks in workspace-root agent configs", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".kiro/agents/dev.json": JSON.stringify({
+			hooks: { preToolUse: [{ command: "node ./scripts/check.js" }] },
+		}),
+		"scripts/check.js": "",
+		"packages/app/.kiro/agents/nested.json": JSON.stringify({
+			hooks: { preToolUse: [{ command: "missing-nested" }] },
+		}),
+	});
+	const findings = checkHooks({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "kiro-cli"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(findings, []);
+});

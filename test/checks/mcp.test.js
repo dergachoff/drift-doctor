@@ -272,3 +272,23 @@ test("Cline checks nested and legacy-flat MCP transports", () => {
 		].sort(),
 	);
 });
+
+test("Kiro loads workspace-root MCP and ignores nested workspace copies", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".kiro/settings/mcp.json": JSON.stringify({
+			mcpServers: { root: { command: "node", args: ["server.js"] } },
+		}),
+		"packages/app/.kiro/settings/mcp.json": JSON.stringify({
+			mcpServers: { nested: { command: "missing-nested" } },
+		}),
+	});
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "kiro-cli"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(findings, []);
+});

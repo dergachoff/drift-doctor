@@ -244,6 +244,10 @@ test("cli data table is well-formed", () => {
 					`${cli.id}: bad skill scope`,
 				);
 				assert.ok(loc.path, `${cli.id}: skill path required`);
+				assert.ok(
+					loc.root === undefined || loc.root === "git-root",
+					`${cli.id}: bad skill root`,
+				);
 				if (loc.walkUp !== undefined) {
 					assert.equal(typeof loc.walkUp, "boolean", `${cli.id}: bad walkUp`);
 				}

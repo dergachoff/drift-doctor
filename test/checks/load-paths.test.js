@@ -425,3 +425,26 @@ test("Pi concatenates one context file per directory with AGENTS precedence", ()
 		],
 	);
 });
+
+test("Kiro loads workspace-root and global steering AGENTS files", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "workspace",
+		"packages/app/AGENTS.md": "nested",
+	});
+	const homeDir = makeTree({ ".kiro/steering/AGENTS.md": "global" });
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kiro-cli"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "kiro-cli", "project").files.map(({ path }) => path),
+		[join(root, "AGENTS.md")],
+	);
+	assert.deepEqual(
+		pick(resolutions, "kiro-cli", "user").files.map(({ path }) => path),
+		[join(homeDir, ".kiro", "steering", "AGENTS.md")],
+	);
+});

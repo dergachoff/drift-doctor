@@ -1233,5 +1233,107 @@
 				"baseDir": "~/.pi/agent"
 			}
 		]
+	},
+	{
+		"id": "kiro-cli",
+		"name": "Kiro CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://prod.download.cli.kiro.dev/stable/latest/manifest.json",
+			"https://kiro.dev/docs/cli/reference/cli-commands/",
+			"https://kiro.dev/docs/cli/reference/settings/",
+			"https://kiro.dev/docs/steering/",
+			"https://kiro.dev/docs/cli/skills/",
+			"https://kiro.dev/docs/cli/mcp/configuration/",
+			"https://kiro.dev/docs/cli/hooks/",
+			"https://kiro.dev/docs/cli/custom-agents/configuration-reference/",
+			"https://kiro.dev/docs/cli/v3/"
+		],
+		"detect": {
+			"commands": ["kiro-cli"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "2.15.2"
+		},
+		"configHome": {
+			"env": "KIRO_HOME",
+			"default": "~/.kiro"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".kiro/settings/mcp.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args",
+				"notes": "Inline MCP in selected agent configs remains unknown."
+			},
+			{
+				"scope": "user",
+				"path": "~/.kiro/settings/mcp.json",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			}
+		],
+		"hooks": {
+			"shape": "commands",
+			"surface": "hooks",
+			"docsUrl": "https://kiro.dev/docs/cli/hooks/",
+			"events": [
+				"agentSpawn",
+				"userPromptSubmit",
+				"preToolUse",
+				"postToolUse",
+				"stop"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".kiro/agents",
+					"root": "git-root",
+					"directory": true,
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.kiro/agents",
+					"directory": true,
+					"hooksKey": "hooks",
+					"notes": "Checks default 2.x embedded hook syntax. Active-agent selection and opt-in v3 standalone hooks require invocation-mode attestation."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".kiro/skills",
+					"root": "git-root"
+				},
+				{ "scope": "user", "path": "~/.kiro/skills" }
+			],
+			"notes": "Workspace skills win same-name collisions. Custom-agent resource replacement and project trust remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md"],
+				"walkUp": { "limit": "git-root", "mode": "root" },
+				"notes": "Steering files and their always, fileMatch, manual, and auto inclusion modes remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.kiro/steering"
+			}
+		]
 	}
 ]

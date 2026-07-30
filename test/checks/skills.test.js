@@ -158,3 +158,28 @@ test("Pi discovers recursive, root-markdown, and ancestor skills", () => {
 	]);
 	assert.deepEqual(result.findings, []);
 });
+
+test("Kiro discovers skills only at the workspace root and global home", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".kiro/skills/project/SKILL.md":
+			"---\nname: project\ndescription: project skill\n---\n",
+		"packages/app/.kiro/skills/nested/SKILL.md":
+			"---\nname: nested\ndescription: nested skill\n---\n",
+	});
+	const homeDir = makeTree({
+		".kiro/skills/global/SKILL.md":
+			"---\nname: global\ndescription: global skill\n---\n",
+	});
+	const result = inspectSkills({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "kiro-cli"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"global",
+		"project",
+	]);
+	assert.deepEqual(result.findings, []);
+});

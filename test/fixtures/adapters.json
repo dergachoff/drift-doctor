@@ -105,6 +105,13 @@
 			"versionOutput": "0.83.0",
 			"checkedSurfaces": ["rules-core", "skills-local"],
 			"unsupportedSurfaces": ["hooks"]
+		},
+		{
+			"id": "kiro-cli",
+			"command": "kiro-cli",
+			"versionOutput": "kiro-cli 2.15.2",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": []
 		}
 	]
 }
