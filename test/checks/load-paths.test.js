@@ -734,3 +734,34 @@ test("Kimi loads brand and portable rules from user through the Git hierarchy", 
 		join(root, "packages", "app", "AGENTS.md"),
 	]);
 });
+
+test("Command Code loads additive user and cwd rules with project fallback precedence", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "root rules must not load from nested cwd",
+		"packages/app/AGENTS.md": "cwd rules",
+		"packages/app/.commandcode/AGENTS.md": "shadowed cwd fallback",
+	});
+	const homeDir = makeTree({
+		".commandcode/AGENTS.md": "user rules",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "command-code"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "command-code", "project").files.map(
+			({ path, loads }) => [path, loads],
+		),
+		[
+			[join(root, "packages", "app", "AGENTS.md"), true],
+			[join(root, "packages", "app", ".commandcode", "AGENTS.md"), false],
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "command-code", "user").files.map(({ path }) => path),
+		[join(homeDir, ".commandcode", "AGENTS.md")],
+	);
+});

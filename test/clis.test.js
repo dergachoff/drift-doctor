@@ -126,6 +126,12 @@ test("cli data table is well-formed", () => {
 			`${cli.id}: version args required`,
 		);
 		assert.ok(
+			cli.detect.versionTimeoutMs === undefined ||
+				(Number.isInteger(cli.detect.versionTimeoutMs) &&
+					cli.detect.versionTimeoutMs > 0),
+			`${cli.id}: bad version timeout`,
+		);
+		assert.ok(
 			cli.detect.verifiedVersion,
 			`${cli.id}: verified version required`,
 		);
@@ -186,6 +192,22 @@ test("cli data table is well-formed", () => {
 			assert.ok(
 				loc.typeKey === undefined || Boolean(loc.typeKey),
 				`${label}: bad typeKey`,
+			);
+			assert.ok(
+				loc.typeKeys === undefined ||
+					(Array.isArray(loc.typeKeys) &&
+						loc.typeKeys.length > 0 &&
+						loc.typeKeys.every(Boolean)),
+				`${label}: bad typeKeys`,
+			);
+			assert.ok(
+				loc.typeKey === undefined || loc.typeKeys === undefined,
+				`${label}: use typeKey or typeKeys, not both`,
+			);
+			assert.ok(
+				loc.pathTemplate === undefined ||
+					(loc.pathTemplate === "cwd-slug" && loc.path.includes("{cwd-slug}")),
+				`${label}: bad pathTemplate`,
 			);
 			assert.ok(
 				loc.ignoredTypes === undefined ||
@@ -259,6 +281,12 @@ test("cli data table is well-formed", () => {
 			assert.ok(config.surface, `${label}: surface required`);
 			assert.ok(config.locations.length > 0, `${label}: locations required`);
 			assert.ok(config.reason, `${label}: reason required`);
+			assert.ok(
+				config.condition === undefined ||
+					config.condition === "non-ascii-cwd" ||
+					config.condition === "outside-git",
+				`${label}: bad condition`,
+			);
 			for (const loc of config.locations) {
 				assert.ok(
 					loc.scope === "project" || loc.scope === "user",
@@ -387,6 +415,38 @@ test("cli data table is well-formed", () => {
 				`${cli.id}: bad ignored skill directory`,
 			);
 			assert.ok(
+				cli.skills.manifestFilenames === undefined ||
+					(cli.skills.manifestFilenames.length > 0 &&
+						cli.skills.manifestFilenames.every(Boolean)),
+				`${cli.id}: bad skill manifest filenames`,
+			);
+			assert.ok(
+				cli.skills.maxDepth === undefined ||
+					(Number.isInteger(cli.skills.maxDepth) && cli.skills.maxDepth >= 0),
+				`${cli.id}: bad skill max depth`,
+			);
+			if (cli.skills.namePattern !== undefined) {
+				const { namePattern } = cli.skills;
+				assert.doesNotThrow(() => new RegExp(namePattern));
+			}
+			assert.ok(
+				cli.skills.nameMatchesDirectory === undefined ||
+					typeof cli.skills.nameMatchesDirectory === "boolean",
+				`${cli.id}: bad nameMatchesDirectory`,
+			);
+			for (const loc of cli.skills.disabledLocations ?? []) {
+				assert.ok(
+					loc.scope === "project" || loc.scope === "user",
+					`${cli.id}: bad disabled skill scope`,
+				);
+				assert.ok(loc.path, `${cli.id}: disabled skill path required`);
+				assert.ok(loc.key, `${cli.id}: disabled skill key required`);
+				assert.ok(
+					loc.root === undefined || loc.root === "git-root",
+					`${cli.id}: bad disabled skill root`,
+				);
+			}
+			assert.ok(
 				cli.skills.nameFallback === undefined ||
 					cli.skills.nameFallback === "directory",
 				`${cli.id}: bad skill name fallback`,
@@ -454,6 +514,10 @@ test("cli data table is well-formed", () => {
 			);
 			assert.ok(rule.filenames.length > 0, `${label}: filenames required`);
 			assertPlatforms(rule, label);
+			assert.ok(
+				rule.preferred === undefined || typeof rule.preferred === "boolean",
+				`${label}: bad preferred rule location`,
+			);
 			for (const filename of rule.filenames) {
 				assert.ok(filename, `${label}: empty filename`);
 			}
@@ -535,6 +599,13 @@ test("cli data table is well-formed", () => {
 					`${label}: bad walkUp mode`,
 				);
 			}
+		}
+		for (const scope of ["project", "user"]) {
+			assert.ok(
+				cli.rules.filter((rule) => rule.scope === scope && rule.preferred)
+					.length <= 1,
+				`${cli.id}: multiple preferred ${scope} rule locations`,
+			);
 		}
 	}
 });

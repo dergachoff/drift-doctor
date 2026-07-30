@@ -2971,5 +2971,245 @@
 				"suggestedFix": "Reconcile the sibling server definitions into live mcp.json without copying secret values, verify with Kimi Code, then archive or remove the sibling."
 			}
 		]
+	},
+	{
+		"id": "command-code",
+		"name": "Command Code",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://commandcode.ai/docs/reference/cli",
+			"https://commandcode.ai/docs/memory",
+			"https://commandcode.ai/docs/mcp",
+			"https://commandcode.ai/docs/hooks",
+			"https://commandcode.ai/docs/skills",
+			"https://commandcode.ai/docs/settings",
+			"https://registry.npmjs.org/command-code/-/command-code-1.5.0.tgz"
+		],
+		"detect": {
+			"commands": ["cmdc", "command-code", "commandcode"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.5.0",
+			"versionTimeoutMs": 10000,
+			"statePaths": ["~/.commandcode"]
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"rules": [
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "/Library/Application Support/CommandCode",
+				"platforms": ["darwin"]
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "C:\\ProgramData\\CommandCode",
+				"platforms": ["win32"]
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "/etc/.commandcode",
+				"platforms": ["linux"]
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.commandcode",
+				"preferred": true
+			},
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md", ".commandcode/AGENTS.md"],
+				"walkUp": { "limit": "git-root", "mode": "cwd" },
+				"notes": "Startup checks only the invocation directory and the first filename wins. Subdirectory memory and recursive @path imports load on demand and are outside this static startup surface."
+			}
+		],
+		"mcpCollision": "last-wins",
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "~/.commandcode/mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKeys": ["transport", "type"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.commandcode/.mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKeys": ["transport", "type"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKeys": ["transport", "type"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.commandcode/projects/{cwd-slug}/mcp.json",
+				"pathTemplate": "cwd-slug",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeKeys": ["transport", "type"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"notes": "Servers merge after user and project files, so this invocation-directory-specific file wins same-name collisions."
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"events": ["PreToolUse", "PostToolUse", "Stop", "SessionStart"],
+			"docsUrl": "https://commandcode.ai/docs/hooks",
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".commandcode/settings.local.json",
+					"hooksKey": "hooks",
+					"root": "cwd"
+				},
+				{
+					"scope": "project",
+					"path": ".commandcode/settings.json",
+					"hooksKey": "hooks",
+					"root": "cwd"
+				},
+				{
+					"scope": "user",
+					"path": "~/.commandcode/settings.json",
+					"hooksKey": "hooks"
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"manifestFilenames": ["SKILL.md", "skill.md"],
+			"maxDepth": 5,
+			"namePattern": "^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$",
+			"nameMatchesDirectory": true,
+			"ignoreHidden": true,
+			"ignoreDirectories": ["node_modules"],
+			"disabledLocations": [
+				{
+					"scope": "user",
+					"path": "~/.commandcode/settings.json",
+					"key": "disabledSkills"
+				},
+				{
+					"scope": "project",
+					"path": ".commandcode/settings.json",
+					"root": "git-root",
+					"key": "disabledSkills"
+				},
+				{
+					"scope": "project",
+					"path": ".commandcode/settings.local.json",
+					"root": "git-root",
+					"key": "disabledSkills"
+				}
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".commandcode/skills",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".commandcode/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.commandcode/skills",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills",
+					"recursive": true
+				}
+			],
+			"notes": "Cwd brand, cwd portable, distinct Git-root brand and portable, user brand, then user portable roots win same-name collisions. Bundled skills and settings or CLI extra roots remain outside this local-files surface."
+		},
+		"unknownConfigs": [
+			{
+				"surface": "mcp-settings",
+				"locations": [
+					{
+						"scope": "project",
+						"path": ".commandcode/settings.local.json",
+						"root": "cwd"
+					},
+					{
+						"scope": "project",
+						"path": ".commandcode/settings.json",
+						"root": "cwd"
+					},
+					{ "scope": "user", "path": "~/.commandcode/settings.json" }
+				],
+				"reason": "Command Code also accepts an mcp.servers list inside layered settings. Drift-doctor checks the fixed mcp.json family but does not yet merge this differently shaped inline list."
+			},
+			{
+				"surface": "mcp-local-nonascii",
+				"locations": [{ "scope": "user", "path": "~/.commandcode/projects" }],
+				"reason": "Command Code transliterates non-ASCII invocation paths with its slugify dependency. Drift-doctor declines to guess that dependency's locale-sensitive output.",
+				"condition": "non-ascii-cwd"
+			},
+			{
+				"surface": "skills-extra",
+				"locations": [
+					{
+						"scope": "project",
+						"path": ".commandcode/settings.local.json",
+						"root": "git-root"
+					},
+					{
+						"scope": "project",
+						"path": ".commandcode/settings.json",
+						"root": "git-root"
+					},
+					{ "scope": "user", "path": "~/.commandcode/settings.json" }
+				],
+				"reason": "The settings skills array and --skill flag add arbitrary roots that are not available to a static filesystem scan."
+			},
+			{
+				"surface": "skills-outside-git-ancestors",
+				"locations": [
+					{ "scope": "project", "path": ".commandcode/skills" },
+					{ "scope": "project", "path": ".agents/skills" }
+				],
+				"reason": "Outside Git, Command Code searches up to ten ancestors for the nearest brand and portable skill roots and project disabled-skill settings. The fixed cwd roots are checked, but that bounded home-aware walk is not represented.",
+				"condition": "outside-git"
+			}
+		]
 	}
 ]

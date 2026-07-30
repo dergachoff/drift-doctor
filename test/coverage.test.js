@@ -164,3 +164,31 @@ test("a dangling legacy launcher still counts as orphaned harness state", () => 
 		`${homeDir}/.codeium/windsurf/bin/windsurf`,
 	);
 });
+
+test("conditional unknowns appear only for matching Command Code directories", () => {
+	const pathEnv = makeTree({ cmdc: "" });
+	const clis = loadClis().filter((cli) => cli.id === "command-code");
+	const inGit = makeTree({ ".git/HEAD": "" });
+	const outsideGit = makeTree({ "café/.keep": "" });
+	let timeoutMs;
+	/** @param {string} cwd */
+	const run = (cwd) =>
+		resolveCoverage({
+			clis,
+			cwd,
+			pathEnv,
+			runVersion: (_path, _args, timeout) => {
+				timeoutMs = timeout;
+				return "1.5.0";
+			},
+		}).clis[0].unknownSurfaces;
+
+	assert.deepEqual(run(inGit), ["mcp-settings", "skills-extra"]);
+	assert.equal(timeoutMs, 10_000);
+	assert.deepEqual(run(`${outsideGit}/café`), [
+		"mcp-settings",
+		"mcp-local-nonascii",
+		"skills-extra",
+		"skills-outside-git-ancestors",
+	]);
+});

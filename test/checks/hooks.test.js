@@ -603,3 +603,23 @@ test("Continue co-loads Claude and Continue hook settings from user and cwd", ()
 		],
 	);
 });
+
+test("Command Code checks its strict settings hook events", () => {
+	const cwd = makeTree({
+		".commandcode/settings.local.json": JSON.stringify({
+			hooks: {
+				SessionStart: [
+					{ hooks: [{ type: "command", command: "/usr/bin/true" }] },
+				],
+			},
+		}),
+	});
+	const findings = checkHooks({
+		cwd,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "command-code"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(findings, []);
+});

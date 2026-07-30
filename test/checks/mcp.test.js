@@ -4,6 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { checkMcp } from "../../lib/checks/mcp.js";
 import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
+import { configFilePaths } from "../../lib/paths.js";
 import { makeTree } from "../helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
@@ -742,4 +743,39 @@ test("Kimi checks only the last same-name MCP declaration", () => {
 	});
 
 	assert.deepEqual(findings, []);
+});
+
+test("Command Code accepts both transport keys and resolves local project slugs", () => {
+	const commandCode = loadClis().find((cli) => cli.id === "command-code");
+	assert.ok(commandCode);
+	const homeDir = makeTree({
+		".commandcode/mcp.json": JSON.stringify({
+			mcpServers: {
+				transport: { transport: "stdio", command: "/usr/bin/true" },
+				alias: { type: "stdio", command: "/usr/bin/true" },
+			},
+		}),
+	});
+	const findings = checkMcp({
+		cwd: makeTree({}),
+		homeDir,
+		clis: [commandCode],
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(findings, []);
+	const local = commandCode.mcp?.at(-1);
+	assert.ok(local);
+	assert.deepEqual(
+		configFilePaths(local, "/Users/Ivan/Dev/MyRepo", "/home/ivan"),
+		["/home/ivan/.commandcode/projects/users-ivan-dev-my-repo/mcp.json"],
+	);
+	assert.deepEqual(
+		configFilePaths(local, "C:\\Users\\Ivan\\MyRepo", "/home/ivan"),
+		["/home/ivan/.commandcode/projects/c-users-ivan-my-repo/mcp.json"],
+	);
+	assert.deepEqual(
+		configFilePaths(local, "/Users/Иван/repo", "/home/ivan"),
+		[],
+	);
 });

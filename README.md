@@ -108,7 +108,7 @@ declarative data. The current adapters are **opencode**, **Claude Code**,
 **Codex**, **OMP**, **Cursor CLI**, **GitHub Copilot CLI**, **VS Code Agent**,
 **Gemini CLI**, **Antigravity CLI**, **Cline CLI**, **Pi**, **Kiro CLI**,
 **Qwen Code**, **Kilo Code**, **Crush**, **Goose**, **Continue CLI**,
-**Devin CLI**, and **Kimi Code**;
+**Devin CLI**, **Kimi Code**, and **Command Code**;
 exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —
@@ -121,10 +121,12 @@ express, with one focused behavior fixture. Shared primitives cover rule
 directories, JSON and script hook directories, per-location hook shapes,
 OS-specific hook commands, plugin hook roots, nested or bare hook maps, and
 nested, bare, map, or list MCP server definitions in JSON, JSONC, or
-generated-style YAML. Rule adapters can select non-empty YAML sections and
-always-applied Markdown; skill adapters can opt into recursive manifests and
-root Markdown files without harness-specific code. Keep the newest verified
-contract at the top level and preserve older exact behavior in `variants`.
+generated-style YAML, transport aliases, and invocation-path templates. Rule
+adapters can select non-empty YAML sections and always-applied Markdown; skill
+adapters can opt into recursive manifests, root Markdown files, manifest
+aliases, validation, and settings-based disables without harness-specific
+code. Keep the newest verified contract at the top level and preserve older
+exact behavior in `variants`.
 See AGENTS.md for the rules.
 
 ## Non-goals

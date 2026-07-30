@@ -838,6 +838,54 @@ test("Kimi target reports checked fixed wiring and its TOML hook boundary", () =
 	assert.match(formatPretty(report, { homeDir }), /hooks-toml unknown/);
 });
 
+test("Command Code target exposes checked workflow surfaces and exact unknown boundaries", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+		".commandcode/skills/review/skill.md":
+			"---\nname: review\ndescription: Review changes.\n---\n",
+	});
+	const homeDir = makeTree({
+		".config/opencode/AGENTS.md": "peer user rules",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ cmdc: "", opencode: "" }),
+		runVersion: (path) => (basename(path) === "cmdc" ? "1.5.0" : "1.18.9"),
+		env: {},
+		targetId: "command-code",
+	});
+	const target = report.coverage.clis.find(({ id }) => id === "command-code");
+
+	assert.deepEqual(target?.checkedSurfaces, [
+		"rules-core",
+		"mcp-native",
+		"hooks",
+		"skills-local",
+	]);
+	assert.deepEqual(target?.unknownSurfaces, ["mcp-settings", "skills-extra"]);
+	assert.equal(report.bootstrap?.target.status, "checked");
+	assert.equal(report.bootstrap?.status, "unknown");
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			({ name, state }) => name === "rules" && state === "loaded",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			({ name, state }) => name === "skills" && state === "discovered",
+		),
+	);
+	assert.match(
+		report.bootstrap?.steps.find(
+			({ action, surface, scope }) =>
+				action === "configure" && surface === "rules" && scope === "user",
+		)?.instruction ?? "",
+		new RegExp(`${homeDir}/\\.commandcode/AGENTS\\.md`),
+	);
+});
+
 test("unknown target adapter is a command error", () => {
 	const cwd = makeTree({});
 	assert.throws(

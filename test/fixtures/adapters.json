@@ -166,6 +166,14 @@
 			"checkedSurfaces": ["rules-core", "mcp-native", "skills-local"],
 			"unsupportedSurfaces": ["mcp-migration-conflict"],
 			"unknownSurfaces": ["hooks-toml"]
+		},
+		{
+			"id": "command-code",
+			"command": "cmdc",
+			"versionOutput": "1.5.0",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["mcp-settings", "skills-extra"]
 		}
 	]
 }

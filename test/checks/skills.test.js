@@ -357,3 +357,79 @@ test("Kimi resolves flat and directory skills with source-accurate precedence", 
 	);
 	assert.deepEqual(result.findings, []);
 });
+
+test("Command Code honors skill manifests, validation, depth, disables, and precedence", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".commandcode/settings.json": JSON.stringify({
+			disabledSkills: ["disabled-project"],
+		}),
+		".commandcode/settings.local.json": JSON.stringify({
+			disabledSkills: ["disabled-local"],
+		}),
+		".commandcode/skills/review/skill.md": skill("review", "brand copy"),
+		".commandcode/skills/disabled-project/SKILL.md": skill(
+			"disabled-project",
+			"disabled copy",
+		),
+		".commandcode/skills/disabled-local/SKILL.md": skill(
+			"disabled-local",
+			"disabled copy",
+		),
+		".commandcode/skills/mismatch/SKILL.md": skill("other", "wrong name"),
+		".commandcode/skills/TooUpper/SKILL.md": skill("TooUpper", "bad name"),
+		".commandcode/skills/a/b/c/d/deep/SKILL.md": skill("deep", "depth five"),
+		".commandcode/skills/a/b/c/d/e/too-deep/SKILL.md": skill(
+			"too-deep",
+			"depth six",
+		),
+		".agents/skills/review/SKILL.md": skill("review", "portable copy"),
+	});
+	const homeDir = makeTree({
+		".commandcode/settings.json": JSON.stringify({
+			disabledSkills: ["disabled-user"],
+		}),
+		".commandcode/skills/disabled-user/SKILL.md": skill(
+			"disabled-user",
+			"disabled copy",
+		),
+	});
+	const result = inspectSkills({
+		cwd: root,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "command-code"),
+	});
+
+	assert.deepEqual(
+		result.skills.map(({ name }) => name),
+		["deep", "review"],
+	);
+	assert.equal(
+		result.skills.find(({ name }) => name === "review")?.path.toLowerCase(),
+		join(root, ".commandcode", "skills", "review", "skill.md").toLowerCase(),
+	);
+	assert.deepEqual(result.findings.map(({ name }) => name).sort(), [
+		"TooUpper",
+		"other",
+	]);
+});
+
+test("Command Code ignores a non-list disabledSkills setting", () => {
+	const cwd = makeTree({
+		".git/HEAD": "",
+		".commandcode/skills/r/SKILL.md": skill("r", "active"),
+	});
+	const homeDir = makeTree({
+		".commandcode/settings.json": JSON.stringify({ disabledSkills: "review" }),
+	});
+	const result = inspectSkills({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "command-code"),
+	});
+
+	assert.deepEqual(
+		result.skills.map(({ name }) => name),
+		["r"],
+	);
+});
