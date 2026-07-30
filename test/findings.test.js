@@ -54,3 +54,35 @@ test("skill collisions are advisory but confirmed", () => {
 		["warning", "confirmed"],
 	);
 });
+
+test("skill lock disk drift is advisory but malformed locks fail", () => {
+	/** @type {import("../lib/report.js").Finding[]} */
+	const findings = [
+		{
+			check: "skill-locks",
+			kind: "modified-skill",
+			name: "review",
+			evidence: [{ path: "/repo/skills-lock.json" }],
+			message: "content differs",
+			suggestedFix: "review it",
+		},
+		{
+			check: "skill-locks",
+			kind: "parse-error",
+			name: "skills-lock.json",
+			evidence: [{ path: "/repo/skills-lock.json" }],
+			message: "invalid JSON",
+			suggestedFix: "fix it",
+		},
+	];
+	const [drift, broken] = classifyFindings(findings);
+
+	assert.deepEqual(
+		[drift.severity, drift.confidence],
+		["warning", "confirmed"],
+	);
+	assert.deepEqual(
+		[broken.severity, broken.confidence],
+		["error", "confirmed"],
+	);
+});

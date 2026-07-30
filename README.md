@@ -69,6 +69,9 @@ tool error. Advisory warnings are reported without failing CI.
    interpreters.
 6. **Skills** — configured repo/user skill-root inventory, invalid manifests,
    and same-name collisions across discovery roots.
+7. **Skill locks** — project `skills-lock.json` v1 content drift and global
+   `.skill-lock.json` v3 missing installs. Global Git tree hashes are not
+   misreported as local-content hashes; upstream update checks remain offline.
 
 ## Output contract
 
@@ -85,6 +88,11 @@ JSON is the primary interface, built for agents to parse:
   "skills": [
     { "cli": "codex", "name": "deploy", "scope": "project",
       "path": ".../SKILL.md" }
+  ],
+  "skillLocks": [
+    { "scope": "project", "path": ".../skills-lock.json",
+      "state": "checked", "version": 1, "entries": 4,
+      "comparison": "content" }
   ],
   "bootstrap": {
     "target": { "id": "cursor", "status": "checked" },
@@ -128,6 +136,11 @@ reports each wiring surface without exposing rule, skill, or config contents:
 Every finding carries severity, confidence, precise evidence, and a
 `suggestedFix`; the tool is read-only forever, so an agent applies fixes
 through its own tools. The schema versions with the package version.
+
+Skill-lock support follows the `vercel-labs/skills` [project lock v1](https://github.com/vercel-labs/skills/blob/7cb7db64dc1201052dea305e508a2fc490f7e5e2/src/local-lock.ts)
+and [global lock v3](https://github.com/vercel-labs/skills/blob/7cb7db64dc1201052dea305e508a2fc490f7e5e2/src/skill-lock.ts)
+contracts, verified 2026-07-30. It reads `$XDG_STATE_HOME` for the global lock
+when configured and works with native Node paths on Windows.
 
 ## Supported CLIs
 
