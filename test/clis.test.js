@@ -60,6 +60,15 @@ test("cli data table is well-formed", () => {
 					`${label}: coLoad must be boolean`,
 				);
 			}
+			if (rule.onlyWhen !== undefined) {
+				assert.ok(
+					Array.isArray(rule.onlyWhen.absent),
+					`${label}: onlyWhen.absent must be an array`,
+				);
+				for (const path of rule.onlyWhen.absent) {
+					assert.ok(path, `${label}: empty onlyWhen.absent path`);
+				}
+			}
 			if (rule.scope === "user") {
 				assert.ok(rule.baseDir, `${label}: user scope needs baseDir`);
 				assert.equal(

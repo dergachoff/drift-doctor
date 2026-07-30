@@ -20,6 +20,7 @@
 				"scope": "user",
 				"filenames": ["CLAUDE.md"],
 				"baseDir": "~/.claude",
+				"onlyWhen": { "absent": ["~/.config/opencode/AGENTS.md"] },
 				"notes": "Used only when no ~/.config/opencode/AGENTS.md exists; disabled by OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1."
 			}
 		]
