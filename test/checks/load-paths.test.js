@@ -1,27 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { resolveLoadPaths } from "../../lib/checks/load-paths.js";
 import { loadClis } from "../../lib/data/clis.js";
+import { makeTree } from "../helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
-
-/**
- * @param {Record<string, string>} entries - relative path to file content
- * @returns {string} the created root directory
- */
-function makeTree(entries) {
-	const root = mkdtempSync(join(tmpdir(), "drift-doctor-"));
-	for (const [rel, content] of Object.entries(entries)) {
-		const path = join(root, rel);
-		mkdirSync(dirname(path), { recursive: true });
-		writeFileSync(path, content);
-	}
-	test.after(() => rmSync(root, { recursive: true, force: true }));
-	return root;
-}
 
 /**
  * @param {import("../../lib/checks/load-paths.js").CliResolution[]} resolutions
