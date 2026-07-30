@@ -14,6 +14,11 @@ function versionOutput(path) {
 	return basename(path) === "opencode" ? "1.18.9" : "2.1.220 (Claude Code)";
 }
 
+/** @param {string} path */
+function codexClaudeVersion(path) {
+	return basename(path) === "codex" ? "0.146.0" : "2.1.220 (Claude Code)";
+}
+
 /**
  * @param {string} cwd
  */
@@ -1134,6 +1139,69 @@ test("switch comparison keeps matching MCP configs with hidden values unknown", 
 	assert.equal(mcp?.result, "unknown");
 	assert.match(mcp?.reason ?? "", /values are not compared/);
 	assert.doesNotMatch(serialized, /SENTINEL_ALPHA|SENTINEL_BETA/);
+});
+
+test("switch comparison reports matching hook events without exposing handlers", () => {
+	/** @param {string} command */
+	const hook = (command) => [{ hooks: [{ type: "command", command }] }];
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".codex/hooks.json": JSON.stringify({
+			hooks: { PreToolUse: hook("node SENTINEL_ALPHA") },
+		}),
+		".claude/settings.json": JSON.stringify({
+			hooks: { PreToolUse: hook("node SENTINEL_BETA") },
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ codex: "", claude: "", node: "" }),
+		runVersion: codexClaudeVersion,
+		env: {},
+		compareIds: ["codex", "claude-code"],
+	});
+	const serialized = JSON.stringify(report);
+	const hooks = report.comparison?.surfaces.find(
+		(surface) => surface.name === "hooks",
+	);
+
+	assert.equal(hooks?.result, "unknown");
+	assert.deepEqual(hooks?.differences, {
+		fromOnly: [],
+		toOnly: [],
+		changed: [],
+	});
+	assert.doesNotMatch(serialized, /SENTINEL_ALPHA|SENTINEL_BETA/);
+});
+
+test("switch comparison names hook events present on only one side", () => {
+	const hook = [{ hooks: [{ type: "command", command: "node" }] }];
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".codex/hooks.json": JSON.stringify({
+			hooks: { PreToolUse: hook },
+		}),
+		".claude/settings.json": JSON.stringify({ hooks: { Stop: hook } }),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ codex: "", claude: "", node: "" }),
+		runVersion: codexClaudeVersion,
+		env: {},
+		compareIds: ["codex", "claude-code"],
+	});
+	const hooks = report.comparison?.surfaces.find(
+		(surface) => surface.name === "hooks",
+	);
+
+	assert.equal(hooks?.result, "different");
+	assert.deepEqual(hooks?.differences, {
+		fromOnly: ["PreToolUse"],
+		toOnly: ["Stop"],
+		changed: [],
+	});
 });
 
 test("switch comparison does not call matching partial skill coverage equal", () => {

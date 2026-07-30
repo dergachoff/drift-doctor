@@ -29,7 +29,8 @@
 			"command": "codex",
 			"versionOutput": "codex-cli 0.146.0",
 			"checkedSurfaces": ["rules-user-config", "hooks-json", "skills-local"],
-			"unsupportedSurfaces": []
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["hooks-inline"]
 		},
 		{
 			"id": "omp",

@@ -47,7 +47,8 @@ Rules and skills are compared by effective scope and content where static
 evidence is readable. Supported MCP definitions are compared by name and a
 digest of their launch shape; arguments and environment/header values never
 enter the report, and hidden values keep an otherwise matching result
-`unknown`. Hook comparison remains state-only.
+`unknown`. Hook comparison names checked event differences; matching events
+stay `unknown` because handler identity is not compared.
 
 To opt into a read-only upstream freshness check for locked skills:
 

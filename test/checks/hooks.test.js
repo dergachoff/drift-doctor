@@ -8,6 +8,7 @@ import {
 	flatHookCommand,
 	hookCommand,
 	hookFileCommand,
+	inspectHooks,
 } from "../../lib/checks/hooks.js";
 import { loadClis, resolveCliVersion } from "../../lib/data/clis.js";
 import { makeTree } from "../helpers.js";
@@ -64,6 +65,35 @@ test("hooks key that is not an object is an invalid-entry finding", () => {
 	const findings = run(cwd);
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "invalid-entry");
+});
+
+test("hook event handlers must be a list", () => {
+	const cwd = makeTree({
+		".claude/settings.json": JSON.stringify({ hooks: { PreToolUse: {} } }),
+	});
+	const findings = run(cwd);
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "invalid-entry");
+});
+
+test("hook inspection inventories valid events and marks unreadable coverage", () => {
+	const handler = [{ hooks: [{ type: "command", command: "node" }] }];
+	const cwd = makeTree({
+		".codex/hooks.json": JSON.stringify({
+			hooks: { PreToolUse: handler, FakeEvent: handler },
+		}),
+		".claude/settings.json": "{ not json",
+	});
+	const report = inspectHooks({
+		cwd,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => ["codex", "claude-code"].includes(cli.id)),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.deepEqual(report.events, [{ cli: "codex", event: "PreToolUse" }]);
+	assert.deepEqual(report.incompleteClis, ["claude-code"]);
 });
 
 test("removed event key is flagged with its issue URL", () => {
@@ -176,7 +206,9 @@ test("env assignments before the program are skipped", () => {
 test("missing program path and missing path argument are flagged", () => {
 	const cwd = makeTree({
 		".claude/settings.json": settings("./hooks/run.sh"),
-		".claude/settings.local.json": settings("bash scripts/hook.sh"),
+		".claude/settings.local.json": settings(
+			"bash scripts/hook.sh --token SENTINEL_SECRET",
+		),
 	});
 	const findings = run(cwd);
 	const missing = findings.filter((f) => f.kind === "missing-script");
@@ -187,6 +219,7 @@ test("missing program path and missing path argument are flagged", () => {
 				finding.evidence[0].pointer === "/hooks/PreToolUse/0/hooks/0/command",
 		),
 	);
+	assert.doesNotMatch(JSON.stringify(findings), /SENTINEL_SECRET/);
 });
 
 test("redirect targets and variable tokens are not flagged", () => {

@@ -224,6 +224,16 @@
 				}
 			]
 		},
+		"unknownConfigs": [
+			{
+				"surface": "hooks-inline",
+				"locations": [
+					{ "scope": "project", "path": ".codex/config.toml" },
+					{ "scope": "user", "path": "~/.codex/config.toml" }
+				],
+				"reason": "Codex can also load inline hooks from project and user config.toml files. Drift-doctor checks hooks.json but does not yet parse those inline declarations."
+			}
+		],
 		"skills": {
 			"surface": "skills-local",
 			"locations": [
