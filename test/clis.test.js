@@ -56,6 +56,27 @@ test("cli data table is well-formed", () => {
 				`${label}: bad commandStyle`,
 			);
 		}
+		if (cli.hooks !== undefined) {
+			const label = `${cli.id} hooks`;
+			assert.equal(cli.hooks.shape, "event-matchers", `${label}: bad shape`);
+			assert.ok(cli.hooks.events.length > 0, `${label}: events required`);
+			for (const [key, removed] of Object.entries(
+				cli.hooks.removedEvents ?? {},
+			)) {
+				assert.ok(key, `${label}: empty removedEvents key`);
+				assert.match(removed.issue, URL_RE, `${label}: bad issue URL`);
+				assert.ok(removed.note, `${label}: removedEvents note required`);
+			}
+			assert.ok(cli.hooks.locations.length > 0, `${label}: locations required`);
+			for (const loc of cli.hooks.locations) {
+				assert.ok(
+					loc.scope === "project" || loc.scope === "user",
+					`${label}: bad scope`,
+				);
+				assert.ok(loc.path, `${label}: path required`);
+				assert.ok(loc.hooksKey, `${label}: hooksKey required`);
+			}
+		}
 		for (const rule of cli.rules) {
 			const label = `${cli.id} ${rule.scope}`;
 			assert.ok(

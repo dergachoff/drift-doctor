@@ -48,7 +48,8 @@
 		"verified": "2026-07-30",
 		"sources": [
 			"https://docs.anthropic.com/en/docs/claude-code/memory",
-			"https://docs.anthropic.com/en/docs/claude-code/mcp"
+			"https://docs.anthropic.com/en/docs/claude-code/mcp",
+			"https://docs.anthropic.com/en/docs/claude-code/hooks"
 		],
 		"mcp": [
 			{
@@ -65,6 +66,43 @@
 				"notes": "Per-project local-scope servers live under projects[<path>].mcpServers in the same file and are not read yet."
 			}
 		],
+		"hooks": {
+			"shape": "event-matchers",
+			"events": [
+				"PreToolUse",
+				"PostToolUse",
+				"UserPromptSubmit",
+				"Notification",
+				"Stop",
+				"SubagentStop",
+				"SessionStart",
+				"SessionEnd",
+				"PreCompact"
+			],
+			"removedEvents": {
+				"PreMessageSend": {
+					"issue": "https://github.com/anthropics/claude-code/issues/45688",
+					"note": "Removed event key; a settings file containing it is rejected whole, silently disabling every permission and hook in that file."
+				}
+			},
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".claude/settings.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.local.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.claude/settings.json",
+					"hooksKey": "hooks"
+				}
+			]
+		},
 		"rules": [
 			{
 				"scope": "project",

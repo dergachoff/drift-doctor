@@ -1,0 +1,184 @@
+import assert from "node:assert/strict";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { checkHooks } from "../../lib/checks/hooks.js";
+import { loadClis } from "../../lib/data/clis.js";
+import { makeTree } from "../helpers.js";
+
+const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
+const EMPTY_PATH = join(tmpdir(), "drift-doctor-empty-path");
+
+/**
+ * @param {string} cwd
+ * @param {string} [homeDir]
+ * @param {string} [pathEnv]
+ */
+function run(cwd, homeDir = EMPTY_HOME, pathEnv = EMPTY_PATH) {
+	return checkHooks({ cwd, homeDir, clis: loadClis(), pathEnv });
+}
+
+/**
+ * @param {string} command
+ * @param {string} [event]
+ */
+function settings(command, event = "PreToolUse") {
+	return JSON.stringify({
+		hooks: {
+			[event]: [{ matcher: "Bash", hooks: [{ type: "command", command }] }],
+		},
+	});
+}
+
+/**
+ * @param {string} cwd
+ * @param {string} content
+ */
+function writeSettings(cwd, content) {
+	mkdirSync(join(cwd, ".claude"), { recursive: true });
+	writeFileSync(join(cwd, ".claude/settings.json"), content);
+}
+
+test("invalid JSON settings file is a parse-error finding", () => {
+	const cwd = makeTree({ ".claude/settings.json": "{ not json" });
+	const findings = run(cwd);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "parse-error");
+});
+
+test("hooks key that is not an object is an invalid-entry finding", () => {
+	const cwd = makeTree({
+		".claude/settings.json": JSON.stringify({ hooks: "nope" }),
+	});
+	const findings = run(cwd);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "invalid-entry");
+});
+
+test("removed event key is flagged with its issue URL", () => {
+	const cwd = makeTree({
+		".claude/settings.json": JSON.stringify({ hooks: { PreMessageSend: [] } }),
+	});
+	const findings = run(cwd);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "removed-key");
+	assert.equal(findings[0].event, "PreMessageSend");
+	assert.match(findings[0].message, /claude-code\/issues\/45688/);
+});
+
+test("unknown event is flagged with the known event list", () => {
+	const cwd = makeTree({
+		".claude/settings.json": JSON.stringify({ hooks: { FakeEvent: [] } }),
+	});
+	const findings = run(cwd);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "unknown-event");
+	assert.match(findings[0].message, /PreToolUse/);
+});
+
+test("hook program not on PATH is flagged; on PATH is not", () => {
+	const binDir = makeTree({ "real-bin": "" });
+	const cwd = makeTree({
+		".claude/settings.json": settings("no-such-binary-xyz --flag"),
+		".claude/settings.local.json": settings("real-bin --flag"),
+	});
+	const findings = run(cwd, EMPTY_HOME, binDir);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "missing-binary");
+	assert.match(findings[0].message, /no-such-binary-xyz/);
+});
+
+test("env assignments before the program are skipped", () => {
+	const binDir = makeTree({ "real-bin": "" });
+	const cwd = makeTree({
+		".claude/settings.json": settings("FOO=bar BAR=1 real-bin"),
+	});
+	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
+});
+
+test("missing program path and missing path argument are flagged", () => {
+	const cwd = makeTree({
+		".claude/settings.json": settings("./hooks/run.sh"),
+		".claude/settings.local.json": settings("bash scripts/hook.sh"),
+	});
+	const findings = run(cwd);
+	const missing = findings.filter((f) => f.kind === "missing-script");
+	assert.equal(missing.length, 2);
+});
+
+test("redirect targets and variable tokens are not flagged", () => {
+	const binDir = makeTree({ bash: "" });
+	const cwd = makeTree({
+		".claude/settings.json": settings(
+			"bash scripts/ok.sh > /nonexistent-dir-xyz/out.log 2>> err.log",
+		),
+		"scripts/ok.sh": "#!/usr/bin/env bash\n",
+	});
+	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
+});
+
+test("non-executable program is flagged", {
+	skip: process.platform === "win32",
+}, () => {
+	const cwd = makeTree({ "hooks/run.sh": "#!/usr/bin/env bash\n" });
+	writeSettings(cwd, settings(join(cwd, "hooks/run.sh")));
+	const findings = run(cwd, EMPTY_HOME, EMPTY_PATH);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "not-executable");
+});
+
+test("missing shebang interpreter is flagged", () => {
+	const binDir = makeTree({ node: "" });
+	const cwd = makeTree({
+		"hooks/bad.sh": "#!/usr/bin/env no-such-interp-xyz\n",
+		"hooks/also-bad": "#!/nonexistent/ruby\n",
+		"hooks/good.js": "#!/usr/bin/env node\n",
+	});
+	chmodSync(join(cwd, "hooks/bad.sh"), 0o755);
+	chmodSync(join(cwd, "hooks/also-bad"), 0o755);
+	chmodSync(join(cwd, "hooks/good.js"), 0o755);
+	const events = ["PreToolUse", "PostToolUse", "Stop"];
+	const hooks = Object.fromEntries(
+		[
+			join(cwd, "hooks/bad.sh"),
+			join(cwd, "hooks/also-bad"),
+			join(cwd, "hooks/good.js"),
+		].map((cmd, i) => [
+			events[i],
+			[{ matcher: "*", hooks: [{ type: "command", command: cmd }] }],
+		]),
+	);
+	writeSettings(cwd, JSON.stringify({ hooks }));
+	const findings = run(cwd, EMPTY_HOME, binDir);
+	assert.equal(findings.length, 2);
+	assert.ok(findings.every((f) => f.kind === "missing-interpreter"));
+});
+
+test("prompt hooks and clean command hooks produce no findings", () => {
+	const binDir = makeTree({ npx: "" });
+	const cwd = makeTree({
+		".claude/settings.json": JSON.stringify({
+			hooks: {
+				PreToolUse: [
+					{ matcher: "Write", hooks: [{ type: "prompt", prompt: "check" }] },
+					{
+						matcher: "Bash",
+						hooks: [{ type: "command", command: "npx -y some-check" }],
+					},
+				],
+			},
+		}),
+	});
+	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
+});
+
+test("user-scope settings are read from the home dir", () => {
+	const cwd = makeTree({});
+	const homeDir = makeTree({
+		".claude/settings.json": settings("no-such-binary-xyz"),
+	});
+	const findings = run(cwd, homeDir);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "missing-binary");
+});
