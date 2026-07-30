@@ -284,3 +284,59 @@ test("KIRO_HOME relocates Kiro user surfaces together", () => {
 		join(configHome, "skills"),
 	);
 });
+
+test("QWEN_HOME relocates Qwen user surfaces except shared agent skills", () => {
+	const configHome = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+		cwd: makeTree({}),
+		homeDir: makeTree({}),
+		env: { QWEN_HOME: configHome },
+	});
+	const qwen = result.clis[0];
+
+	assert.equal(
+		qwen.rules.find((rule) => rule.scope === "user")?.baseDir,
+		configHome,
+	);
+	assert.equal(
+		qwen.mcp?.find((location) => location.scope === "user")?.path,
+		join(configHome, "settings.json"),
+	);
+	assert.equal(
+		qwen.hooks?.locations.find((location) => location.scope === "user")?.path,
+		join(configHome, "settings.json"),
+	);
+	assert.ok(
+		qwen.skills?.locations.some(
+			(location) => location.path === join(configHome, "skills"),
+		),
+	);
+	assert.ok(
+		qwen.skills?.locations.some(
+			(location) => location.path === "~/.agents/skills",
+		),
+	);
+});
+
+test("QWEN_HOME expands relative and tilde paths", () => {
+	const cwd = makeTree({});
+	const homeDir = makeTree({});
+	for (const [configuredHome, expected] of [
+		["relative-qwen", join(cwd, "relative-qwen")],
+		["~/custom-qwen", join(homeDir, "custom-qwen")],
+		["~\\custom-qwen", join(homeDir, "custom-qwen")],
+	]) {
+		const result = resolveAgentConfig({
+			clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+			cwd,
+			homeDir,
+			env: { QWEN_HOME: configuredHome },
+		});
+
+		assert.equal(
+			result.clis[0].rules.find((rule) => rule.scope === "user")?.baseDir,
+			expected,
+		);
+	}
+});

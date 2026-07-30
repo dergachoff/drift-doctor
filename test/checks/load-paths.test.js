@@ -448,3 +448,52 @@ test("Kiro loads workspace-root and global steering AGENTS files", () => {
 		[join(homeDir, ".kiro", "steering", "AGENTS.md")],
 	);
 });
+
+test("Qwen co-loads hierarchical, local, and global instruction files", () => {
+	const parent = makeTree({
+		"QWEN.md": "parent qwen",
+		"AGENTS.md": "parent agents",
+		"repo/.git/HEAD": "ref: refs/heads/main",
+		"repo/QWEN.md": "root qwen",
+		"repo/AGENTS.md": "root agents",
+		"repo/.qwen/QWEN.local.md": "local",
+		"repo/packages/app/QWEN.md": "nested qwen",
+		"repo/packages/app/AGENTS.md": "nested agents",
+	});
+	const root = join(parent, "repo");
+	const homeDir = makeTree({
+		".qwen/QWEN.md": "global qwen",
+		".qwen/AGENTS.md": "global agents",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "qwen-code", "project").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(parent, "QWEN.md"), true],
+			[join(root, "QWEN.md"), true],
+			[join(root, "packages", "app", "QWEN.md"), true],
+			[join(parent, "AGENTS.md"), true],
+			[join(root, "AGENTS.md"), true],
+			[join(root, "packages", "app", "AGENTS.md"), true],
+			[join(root, ".qwen", "QWEN.local.md"), true],
+		],
+	);
+	assert.deepEqual(
+		pick(resolutions, "qwen-code", "user").files.map(({ path, loads }) => [
+			path,
+			loads,
+		]),
+		[
+			[join(homeDir, ".qwen", "QWEN.md"), true],
+			[join(homeDir, ".qwen", "AGENTS.md"), true],
+		],
+	);
+});

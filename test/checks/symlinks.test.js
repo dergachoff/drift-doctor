@@ -32,6 +32,7 @@ test("dangling symlink is flagged", () => {
 		"cline-cli",
 		"pi",
 		"kiro-cli",
+		"qwen-code",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });
@@ -113,4 +114,17 @@ test("cwd-only rules do not inspect a parent AGENTS.md", () => {
 	});
 
 	assert.deepEqual(findings, []);
+});
+
+test("Qwen inspects instruction symlinks above the git root", () => {
+	const parent = makeTree({ "repo/.git/HEAD": "" });
+	makeLinks(parent, { "QWEN.md": "missing-target.md" });
+	const findings = checkSymlinks({
+		cwd: join(parent, "repo"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+	});
+
+	assert.equal(findings.length, 1);
+	assert.deepEqual(findings[0].clis, ["qwen-code"]);
 });

@@ -292,3 +292,26 @@ test("Kiro loads workspace-root MCP and ignores nested workspace copies", () => 
 
 	assert.deepEqual(findings, []);
 });
+
+test("Qwen checks workspace-root MCP with stdio and remote transports", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".qwen/settings.json": JSON.stringify({
+			mcpServers: {
+				local: { command: "node", args: ["server.js"] },
+				remote: { httpUrl: "https://example.com/mcp" },
+			},
+		}),
+		"packages/app/.qwen/settings.json": JSON.stringify({
+			mcpServers: { nested: { command: "missing-nested" } },
+		}),
+	});
+	const findings = checkMcp({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(findings, []);
+});

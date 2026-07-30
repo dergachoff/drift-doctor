@@ -487,3 +487,31 @@ test("Kiro checks embedded hooks in workspace-root agent configs", () => {
 
 	assert.deepEqual(findings, []);
 });
+
+test("Qwen checks workspace-root event matcher hooks", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".qwen/settings.json": JSON.stringify({
+			hooks: {
+				PreToolUse: [
+					{
+						matcher: "run_shell_command",
+						hooks: [{ type: "command", command: "node ./scripts/check.js" }],
+					},
+				],
+			},
+		}),
+		"scripts/check.js": "",
+		"packages/app/.qwen/settings.json": JSON.stringify({
+			hooks: { FakeEvent: [{ hooks: [{ command: "missing-nested" }] }] },
+		}),
+	});
+	const findings = checkHooks({
+		cwd: join(root, "packages", "app"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(findings, []);
+});

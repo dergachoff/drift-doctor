@@ -4,7 +4,12 @@ import { loadClis, resolveCliVersion } from "../lib/data/clis.js";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\//;
-const WALK_UP_LIMITS = new Set(["git-root", "fs-root", "unknown"]);
+const WALK_UP_LIMITS = new Set([
+	"git-root",
+	"git-parent",
+	"fs-root",
+	"unknown",
+]);
 const WALK_UP_MODES = new Set(["nearest", "concatenate", "root", "cwd"]);
 
 test("cli data table is well-formed", () => {

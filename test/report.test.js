@@ -521,6 +521,46 @@ test("target bootstrap reports Kiro default-engine surfaces", () => {
 	);
 });
 
+test("target bootstrap reports Qwen Code surfaces", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+		".qwen/settings.json": JSON.stringify({
+			mcpServers: { docs: { httpUrl: "https://example.com/mcp" } },
+			hooks: {
+				SessionStart: [{ hooks: [{ type: "command", command: "node" }] }],
+			},
+		}),
+		".agents/skills/review/SKILL.md":
+			"---\nname: review\ndescription: review code\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ qwen: "", node: "" }),
+		runVersion: () => "0.21.1",
+		env: {},
+		targetId: "qwen-code",
+	});
+
+	assert.equal(report.bootstrap?.target.status, "checked");
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) => surface.name === "rules" && surface.state === "loaded",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) => surface.name === "mcp" && surface.state === "declared",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) => surface.name === "skills" && surface.state === "discovered",
+		),
+	);
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

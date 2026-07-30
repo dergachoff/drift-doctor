@@ -1335,5 +1335,135 @@
 				"baseDir": "~/.kiro/steering"
 			}
 		]
+	},
+	{
+		"id": "qwen-code",
+		"name": "Qwen Code",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/QwenLM/qwen-code/releases/tag/v0.21.1",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/packages/core/src/memory/const.ts",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/packages/core/src/utils/memoryDiscovery.ts",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/packages/core/src/config/storage.ts",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/packages/core/src/skills/skill-manager.ts",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/docs/users/configuration/settings.md",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/docs/users/features/hooks.md",
+			"https://github.com/QwenLM/qwen-code/blob/v0.21.1/docs/users/features/memory.md"
+		],
+		"detect": {
+			"commands": ["qwen"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.21.1"
+		},
+		"configHome": {
+			"env": "QWEN_HOME",
+			"default": "~/.qwen"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".qwen/settings.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["httpUrl", "url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.qwen/settings.json",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["httpUrl", "url"],
+				"commandStyle": "string-args",
+				"notes": "MCP allowlists and disabled settings remain unknown."
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"surface": "hooks",
+			"docsUrl": "https://github.com/QwenLM/qwen-code/blob/v0.21.1/docs/users/features/hooks.md",
+			"events": [
+				"PreToolUse",
+				"PostToolUse",
+				"PostToolUseFailure",
+				"UserPromptSubmit",
+				"SessionStart",
+				"SessionEnd",
+				"MessageDisplay",
+				"Stop",
+				"SubagentStart",
+				"SubagentStop",
+				"PreCompact",
+				"Notification",
+				"PermissionRequest",
+				"PermissionDenied",
+				"TodoCreated",
+				"TodoCompleted"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".qwen/settings.json",
+					"root": "git-root",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.qwen/settings.json",
+					"hooksKey": "hooks",
+					"notes": "Prompt, HTTP, function, and globally disabled hooks remain unknown."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".qwen/skills",
+					"root": "git-root"
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"root": "git-root"
+				},
+				{ "scope": "user", "path": "~/.qwen/skills" },
+				{ "scope": "user", "path": "~/.agents/skills" }
+			],
+			"notes": "Project skills win user, extension, and bundled collisions; .qwen wins .agents within a scope. Custom directories, enablement, path gates, extensions, and folder trust remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["QWEN.md"],
+				"walkUp": { "limit": "git-parent", "mode": "concatenate" }
+			},
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md"],
+				"walkUp": { "limit": "git-parent", "mode": "concatenate" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".qwen/QWEN.local.md"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "root" },
+				"notes": "The local file loads after hierarchical context. Configured filenames, imported files, conditional .qwen/rules, extensions, and folder trust remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["QWEN.md"],
+				"baseDir": "~/.qwen"
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.qwen"
+			}
+		]
 	}
 ]

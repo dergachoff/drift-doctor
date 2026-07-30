@@ -183,3 +183,43 @@ test("Kiro discovers skills only at the workspace root and global home", () => {
 	]);
 	assert.deepEqual(result.findings, []);
 });
+
+test("Qwen discovers fixed-layout Qwen and shared agent skills", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".qwen/skills/shared/SKILL.md":
+			"---\nname: shared\ndescription: qwen project copy\n---\n",
+		".agents/skills/shared/SKILL.md":
+			"---\nname: shared\ndescription: agent project copy\n---\n",
+		"packages/app/.qwen/skills/nested/SKILL.md":
+			"---\nname: nested\ndescription: nested copy\n---\n",
+	});
+	const homeDir = makeTree({
+		".qwen/skills/user/SKILL.md":
+			"---\nname: user\ndescription: qwen user copy\n---\n",
+		".agents/skills/portable/SKILL.md":
+			"---\nname: portable\ndescription: portable user copy\n---\n",
+	});
+	const result = inspectSkills({
+		cwd: join(root, "packages", "app"),
+		homeDir,
+		clis: loadClis().filter((cli) => cli.id === "qwen-code"),
+	});
+
+	assert.deepEqual(result.skills.map(({ name }) => name).sort(), [
+		"portable",
+		"shared",
+		"shared",
+		"user",
+	]);
+	assert.deepEqual(
+		result.skills
+			.filter(({ name }) => name === "shared")
+			.map(({ path }) => path),
+		[
+			join(root, ".qwen", "skills", "shared", "SKILL.md"),
+			join(root, ".agents", "skills", "shared", "SKILL.md"),
+		],
+	);
+	assert.deepEqual(result.findings, []);
+});
