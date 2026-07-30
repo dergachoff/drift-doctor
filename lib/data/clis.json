@@ -719,9 +719,13 @@
 				"UserPromptSubmit",
 				"PreToolUse",
 				"PostToolUse",
+				"PostToolUseFailure",
+				"PermissionRequest",
 				"PreCompact",
 				"SubagentStart",
 				"SubagentStop",
+				"SessionEnd",
+				"Notification",
 				"Stop",
 				"sessionStart",
 				"userPromptSubmitted",
@@ -745,14 +749,16 @@
 					"path": ".claude/settings.json",
 					"root": "git-root",
 					"hooksKey": "hooks",
-					"shape": "event-matchers"
+					"shape": "event-matchers",
+					"ignoreUnknownEvents": true
 				},
 				{
 					"scope": "project",
 					"path": ".claude/settings.local.json",
 					"root": "git-root",
 					"hooksKey": "hooks",
-					"shape": "event-matchers"
+					"shape": "event-matchers",
+					"ignoreUnknownEvents": true
 				},
 				{
 					"scope": "user",
@@ -764,7 +770,8 @@
 					"scope": "user",
 					"path": "~/.claude/settings.json",
 					"hooksKey": "hooks",
-					"shape": "event-matchers"
+					"shape": "event-matchers",
+					"ignoreUnknownEvents": true
 				}
 			]
 		},

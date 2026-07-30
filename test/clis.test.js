@@ -391,6 +391,11 @@ test("cli data table is well-formed", () => {
 					loc.childrenPath === undefined || Boolean(loc.childrenPath),
 					`${label}: bad childrenPath`,
 				);
+				assert.ok(
+					loc.ignoreUnknownEvents === undefined ||
+						typeof loc.ignoreUnknownEvents === "boolean",
+					`${label}: bad ignoreUnknownEvents`,
+				);
 			}
 			assert.ok(
 				cli.hooks.defaultCommandType === undefined ||

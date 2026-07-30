@@ -416,6 +416,37 @@ test("hook directories and per-command cwd are checked", () => {
 	);
 });
 
+test("VS Code imports supported Claude hooks and ignores the rest", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".claude/settings.json": JSON.stringify({
+			hooks: {
+				PostToolUseFailure: [{ hooks: [{ type: "command", command: "node" }] }],
+				StopFailure: {},
+			},
+		}),
+		".github/hooks/check.json": JSON.stringify({
+			hooks: { StopFailure: [] },
+		}),
+	});
+	const vscode = loadClis().find((cli) => cli.id === "vscode");
+	const resolved = vscode ? resolveCliVersion(vscode, "1.130.0") : null;
+	const report = inspectHooks({
+		cwd: root,
+		homeDir: EMPTY_HOME,
+		clis: resolved ? [resolved] : [],
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(report.events, [
+		{ cli: "vscode", event: "PostToolUseFailure" },
+	]);
+	assert.deepEqual(report.incompleteClis, []);
+	assert.equal(report.findings.length, 1);
+	assert.equal(report.findings[0].kind, "unknown-event");
+	assert.equal(report.findings[0].path, join(root, ".github/hooks/check.json"));
+});
+
 test("Antigravity named hooks check grouped and direct commands", () => {
 	const root = makeTree({
 		".git/HEAD": "ref: refs/heads/main",
