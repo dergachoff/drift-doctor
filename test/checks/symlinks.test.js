@@ -61,6 +61,11 @@ test("symlink loop is flagged", () => {
 			name: "Fake CLI",
 			verified: "2026-07-30",
 			sources: ["https://example.com/docs"],
+			detect: {
+				commands: ["fake-cli"],
+				versionArgs: ["--version"],
+				verifiedVersion: "1.0.0",
+			},
 			rules: [
 				{
 					scope: "project",

@@ -5,8 +5,14 @@
 		"verified": "2026-07-30",
 		"sources": [
 			"https://opencode.ai/docs/rules/",
-			"https://opencode.ai/docs/mcp-servers/"
+			"https://opencode.ai/docs/mcp-servers/",
+			"https://opencode.ai/docs/cli/"
 		],
+		"detect": {
+			"commands": ["opencode"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.18.9"
+		},
 		"mcp": [
 			{
 				"scope": "project",
@@ -49,8 +55,14 @@
 		"sources": [
 			"https://docs.anthropic.com/en/docs/claude-code/memory",
 			"https://docs.anthropic.com/en/docs/claude-code/mcp",
-			"https://docs.anthropic.com/en/docs/claude-code/hooks"
+			"https://docs.anthropic.com/en/docs/claude-code/hooks",
+			"https://docs.anthropic.com/en/docs/claude-code/cli-usage"
 		],
+		"detect": {
+			"commands": ["claude"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "2.1.220"
+		},
 		"mcp": [
 			{
 				"scope": "project",
@@ -139,5 +151,45 @@
 				"baseDir": "~/.claude"
 			}
 		]
+	},
+	{
+		"id": "codex",
+		"name": "Codex",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/openai/codex/blob/main/scripts/install/install.sh"
+		],
+		"detect": {
+			"commands": ["codex"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.146.0"
+		},
+		"rules": []
+	},
+	{
+		"id": "omp",
+		"name": "OMP",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/package.json"
+		],
+		"detect": {
+			"commands": ["omp"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "17.2.0"
+		},
+		"rules": []
+	},
+	{
+		"id": "cursor",
+		"name": "Cursor CLI",
+		"verified": "2026-07-30",
+		"sources": ["https://docs.cursor.com/en/cli/installation"],
+		"detect": {
+			"commands": ["cursor-agent"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "2025.09.18-7ae6800"
+		},
+		"rules": []
 	}
 ]

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -7,6 +8,22 @@ import { makeTree } from "./helpers.js";
 
 const BIN = new URL("../bin/drift-doctor.js", import.meta.url).pathname;
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
+const windows = process.platform === "win32";
+const CLI_PATH = makeTree(
+	windows
+		? {
+				"claude.cmd": "@echo 2.1.220\r\n",
+				"opencode.cmd": "@echo 1.18.9\r\n",
+			}
+		: {
+				claude: "#!/bin/sh\nprintf '2.1.220\\n'\n",
+				opencode: "#!/bin/sh\nprintf '1.18.9\\n'\n",
+			},
+);
+if (!windows) {
+	chmodSync(join(CLI_PATH, "claude"), 0o755);
+	chmodSync(join(CLI_PATH, "opencode"), 0o755);
+}
 
 /**
  * @param {string} cwd
@@ -19,7 +36,7 @@ function runBin(cwd, args = []) {
 			...process.env,
 			HOME: EMPTY_HOME,
 			USERPROFILE: EMPTY_HOME,
-			PATH: join(tmpdir(), "drift-doctor-empty-path"),
+			PATH: CLI_PATH,
 		},
 		encoding: "utf8",
 	});
@@ -32,6 +49,8 @@ test("clean tree: exit 0 and a parseable JSON report", () => {
 	assert.equal(result.status, 0);
 	const report = JSON.parse(result.stdout);
 	assert.deepEqual(report.findings, []);
+	assert.equal(report.coverage.detected, 2);
+	assert.equal(report.coverage.checked, 2);
 });
 
 test("findings: exit 1 and findings in the report", () => {

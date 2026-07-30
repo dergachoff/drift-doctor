@@ -1,26 +1,36 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import test from "node:test";
 import { formatPretty, runReport } from "../lib/report.js";
 import { makeTree } from "./helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
-const EMPTY_PATH = join(tmpdir(), "drift-doctor-empty-path");
+const SUPPORTED_PATH = makeTree({ claude: "", opencode: "" });
+
+/** @param {string} path */
+function versionOutput(path) {
+	return basename(path) === "opencode" ? "1.18.9" : "2.1.220 (Claude Code)";
+}
 
 /**
  * @param {string} cwd
  */
 function run(cwd) {
-	return runReport({ cwd, homeDir: EMPTY_HOME, pathEnv: EMPTY_PATH });
+	return runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: versionOutput,
+	});
 }
 
 const pkg = JSON.parse(
 	readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 );
 
-test("report carries version, cwd, load paths, and well-formed findings", () => {
+test("report carries version, cwd, coverage, load paths, and well-formed findings", () => {
 	const cwd = makeTree({
 		"AGENTS.md": "real rules",
 		"CLAUDE.md": "different rules",
@@ -29,6 +39,15 @@ test("report carries version, cwd, load paths, and well-formed findings", () => 
 	const report = run(cwd);
 	assert.equal(report.version, pkg.version);
 	assert.equal(report.cwd, cwd);
+	assert.equal(report.coverage.detected, 2);
+	assert.equal(report.coverage.checked, 2);
+	assert.deepEqual(report.coverage.checks, [
+		"load-paths",
+		"shadowing",
+		"symlinks",
+		"mcp",
+		"hooks",
+	]);
 	assert.ok(report.loadPaths.length > 0);
 
 	assert.ok(report.findings.length >= 2);
@@ -56,20 +75,44 @@ test("pretty format renders verdict, symptoms, and load paths", () => {
 	assert.match(out, /symptoms/);
 	assert.match(out, /✗ mcp {2}/);
 	assert.match(out, /fix: /);
+	assert.match(out, /coverage/);
+	assert.match(out, /2 of 2 detected CLIs checked/);
+	assert.match(out, /checks: load-paths, shadowing, symlinks, mcp, hooks/);
 	assert.match(out, /load paths/);
 });
 
 test("pretty format celebrates a clean run", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const out = formatPretty(run(cwd));
-	assert.match(out, /✓ no drift — running clean/);
+	assert.match(out, /✓ 0 findings across 2 of 2 detected CLIs/);
 	assert.ok(!out.includes("symptoms"));
+});
+
+test("unverified installed versions are reported but not checked", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: (path) =>
+			basename(path) === "opencode" ? "1.19.0" : versionOutput(path),
+	});
+
+	assert.equal(report.coverage.detected, 2);
+	assert.equal(report.coverage.checked, 1);
+	assert.ok(report.loadPaths.every((entry) => entry.cli !== "opencode"));
+	assert.match(formatPretty(report), /1 of 2 detected CLIs checked/);
 });
 
 test("pretty collapses paths, repeats no state words, defaults to no ANSI", () => {
 	const homeDir = makeTree({ ".claude/CLAUDE.md": "rules" });
 	const cwd = makeTree({ "AGENTS.md": "rules" });
-	const report = runReport({ cwd, homeDir, pathEnv: EMPTY_PATH });
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: versionOutput,
+	});
 	const out = formatPretty(report, { homeDir });
 	assert.match(out, /~\/\.claude\/CLAUDE\.md/);
 	assert.match(out, /\.\/AGENTS\.md/);

@@ -54,6 +54,11 @@ test("checks user-scope baseDir relative to homeDir", () => {
 			name: "Fake CLI",
 			verified: "2026-07-30",
 			sources: ["https://example.com/docs"],
+			detect: {
+				commands: ["fake-cli"],
+				versionArgs: ["--version"],
+				verifiedVersion: "1.0.0",
+			},
 			rules: [{ scope: "user", filenames: ["A.md", "B.md"], baseDir: "~/cfg" }],
 		},
 	];

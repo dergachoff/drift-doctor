@@ -39,10 +39,19 @@ test("cli data table is well-formed", () => {
 			);
 		}
 
+		assert.ok(cli.detect.commands.length > 0, `${cli.id}: command required`);
+		for (const command of cli.detect.commands) {
+			assert.match(command, /^[a-z0-9-]+$/, `${cli.id}: bad command`);
+		}
 		assert.ok(
-			cli.rules.length > 0,
-			`${cli.id}: at least one rule location required`,
+			cli.detect.versionArgs.length > 0,
+			`${cli.id}: version args required`,
 		);
+		assert.ok(
+			cli.detect.verifiedVersion,
+			`${cli.id}: verified version required`,
+		);
+		assert.ok(Array.isArray(cli.rules), `${cli.id}: rules must be an array`);
 		for (const loc of cli.mcp ?? []) {
 			const label = `${cli.id} mcp ${loc.scope}`;
 			assert.ok(
