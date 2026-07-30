@@ -3211,5 +3211,59 @@
 				"condition": "outside-git"
 			}
 		]
+	},
+	{
+		"id": "aider",
+		"name": "Aider",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://pypi.org/project/aider-chat/0.86.2/",
+			"https://github.com/Aider-AI/aider/blob/v0.86.2/aider/main.py",
+			"https://github.com/Aider-AI/aider/blob/v0.86.2/aider/args.py",
+			"https://github.com/Aider-AI/aider/blob/v0.86.2/aider/website/docs/config/aider_conf.md",
+			"https://github.com/Aider-AI/aider/blob/v0.86.2/aider/website/docs/usage/conventions.md"
+		],
+		"detect": {
+			"commands": ["aider"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.86.2",
+			"statePaths": ["~/.aider.conf.yml"]
+		},
+		"ruleSurface": "rules-user-config",
+		"ruleBootstrap": "read-list",
+		"rules": [
+			{
+				"scope": "user",
+				"filenames": [".aider.conf.yml"],
+				"baseDir": "~",
+				"section": "read",
+				"preferred": true
+			},
+			{
+				"scope": "project",
+				"filenames": [".aider.conf.yml"],
+				"section": "read",
+				"preferred": true,
+				"walkUp": { "limit": "git-root", "mode": "root" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".aider.conf.yml"],
+				"section": "read",
+				"walkUp": { "limit": "git-root", "mode": "cwd" },
+				"notes": "Aider loads home, Git-root, then cwd config; later values win. Drift-doctor reports each non-empty read declaration but does not claim to resolve the winning list."
+			}
+		],
+		"unknownConfigs": [
+			{
+				"surface": "rules-read-targets",
+				"locations": [
+					{ "scope": "user", "path": "~/.aider.conf.yml" },
+					{ "scope": "project", "path": ".aider.conf.yml", "root": "git-root" },
+					{ "scope": "project", "path": ".aider.conf.yml", "root": "cwd" }
+				],
+				"reason": "Aider's read setting accepts arbitrary paths and can also come from AIDER_READ or --read. Drift-doctor confirms which default config files declare read, but does not yet resolve the winning list or verify every referenced file."
+			}
+		]
 	}
 ]

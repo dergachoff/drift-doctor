@@ -149,6 +149,10 @@ test("cli data table is well-formed", () => {
 			for (const source of variant.sources) assert.match(source, URL_RE);
 		}
 		assert.ok(Array.isArray(cli.rules), `${cli.id}: rules must be an array`);
+		assert.ok(
+			cli.ruleBootstrap === undefined || cli.ruleBootstrap === "read-list",
+			`${cli.id}: bad rule bootstrap`,
+		);
 		for (const loc of cli.mcp ?? []) {
 			const label = `${cli.id} mcp ${loc.scope}`;
 			assert.ok(

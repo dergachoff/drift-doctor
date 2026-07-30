@@ -66,6 +66,23 @@ test("a same-directory lower-precedence file is reported as not loading", () => 
 	assert.ok(claude.reason.includes("same directory"));
 });
 
+test("overlapping rule declarations report the same file once", () => {
+	const root = makeTree({
+		".git/HEAD": "",
+		".aider.conf.yml": "read: AGENTS.md\n",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: root,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter(({ id }) => id === "aider"),
+	});
+
+	assert.deepEqual(
+		pick(resolutions, "aider", "project").files.map(({ path }) => path),
+		[join(root, ".aider.conf.yml")],
+	);
+});
+
 test("concatenate mode loads every level, root first", () => {
 	const root = makeTree({
 		".git/HEAD": "",

@@ -886,6 +886,48 @@ test("Command Code target exposes checked workflow surfaces and exact unknown bo
 	);
 });
 
+test("Aider target bootstraps peer rules through its read list", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "peer project rules",
+	});
+	const homeDir = makeTree({
+		".config/opencode/AGENTS.md": "peer user rules",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ aider: "", opencode: "" }),
+		runVersion: (path) =>
+			basename(path) === "aider" ? "aider 0.86.2" : "1.18.9",
+		env: {},
+		targetId: "aider",
+	});
+	const target = report.coverage.clis.find(({ id }) => id === "aider");
+	const configure = report.bootstrap?.steps.filter(
+		({ action, surface }) => action === "configure" && surface === "rules",
+	);
+
+	assert.deepEqual(target?.checkedSurfaces, ["rules-user-config"]);
+	assert.deepEqual(target?.unknownSurfaces, ["rules-read-targets"]);
+	assert.equal(report.bootstrap?.status, "unknown");
+	assert.equal(configure?.length, 2);
+	assert.ok(
+		configure?.every(({ instruction }) =>
+			instruction.includes("peer instruction paths listed in evidence"),
+		),
+	);
+	assert.ok(
+		configure?.[0].instruction.includes(join(homeDir, ".aider.conf.yml")),
+	);
+	assert.ok(configure?.[1].instruction.includes(join(cwd, ".aider.conf.yml")));
+	assert.ok(
+		report.bootstrap?.steps.some(
+			({ action, surface }) => action === "inspect" && surface === "rules",
+		),
+	);
+});
+
 test("unknown target adapter is a command error", () => {
 	const cwd = makeTree({});
 	assert.throws(
