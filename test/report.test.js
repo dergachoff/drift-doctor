@@ -188,6 +188,187 @@ test("old Cursor reports unsupported configured surfaces", () => {
 	assert.match(out, /rules-root-files, mcp checked; hooks, skills unsupported/);
 });
 
+test("target bootstrap turns verified Cursor state into an ordered setup plan", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+	});
+	const homeDir = makeTree({
+		".agents/skills/review/SKILL.md": "",
+		".cursor/hooks.json": "{}",
+		".cursor/mcp.json": JSON.stringify({
+			mcpServers: { memory: { url: "https://example.test/mcp" } },
+		}),
+	});
+	const cursorPath = makeTree({ "cursor-agent": "" });
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: cursorPath,
+		runVersion: () => "2025.09.18-7ae6800",
+		env: {},
+		targetId: "cursor",
+	});
+
+	assert.equal(report.bootstrap?.status, "needs-attention");
+	assert.deepEqual(
+		report.bootstrap?.surfaces.map(({ name, scope, state }) => ({
+			name,
+			scope,
+			state,
+		})),
+		[
+			{ name: "rules", scope: "project", state: "loaded" },
+			{ name: "mcp", scope: "project", state: "not-configured" },
+			{ name: "mcp", scope: "user", state: "declared" },
+			{ name: "hooks", scope: undefined, state: "unsupported" },
+			{ name: "skills", scope: undefined, state: "unsupported" },
+		],
+	);
+	assert.deepEqual(
+		report.bootstrap?.steps.map(({ action }) => action),
+		["resolve-finding", "resolve-finding", "verify"],
+	);
+	assert.match(formatPretty(report, { homeDir }), /target setup · Cursor CLI/);
+});
+
+test("target bootstrap proposes only missing surfaces evidenced by checked peers", () => {
+	const cwd = makeTree({ "AGENTS.md": "shared rules" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: versionOutput,
+		env: {},
+		targetId: "claude-code",
+	});
+
+	assert.equal(report.bootstrap?.status, "needs-attention");
+	assert.deepEqual(
+		report.bootstrap?.steps.map(({ action, surface }) => ({ action, surface })),
+		[
+			{ action: "configure", surface: "rules" },
+			{ action: "verify", surface: undefined },
+		],
+	);
+	assert.match(
+		report.bootstrap?.steps[0].instruction ?? "",
+		/new .*CLAUDE\.md|create .*CLAUDE\.md/i,
+	);
+	assert.equal(report.bootstrap?.steps[0].evidence?.length, 1);
+});
+
+test("target bootstrap excludes another adapter's finding on a shared path", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "opencode rules",
+		"CLAUDE.md": "claude rules",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: versionOutput,
+		env: {},
+		targetId: "claude-code",
+	});
+
+	assert.ok(report.findings[0] && "cli" in report.findings[0]);
+	assert.equal(report.findings[0].cli, "opencode");
+	assert.deepEqual(
+		report.bootstrap?.steps.map(({ action }) => action),
+		["verify"],
+	);
+});
+
+test("target bootstrap preserves user scope from peer evidence", () => {
+	const cwd = makeTree({});
+	const homeDir = makeTree({
+		".config/opencode/AGENTS.md": "user rules",
+		".config/opencode/opencode.json": JSON.stringify({
+			mcp: { memory: { type: "remote", url: "https://example.test/mcp" } },
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: versionOutput,
+		env: {},
+		targetId: "claude-code",
+	});
+	const configure = report.bootstrap?.steps.filter(
+		({ action }) => action === "configure",
+	);
+
+	assert.equal(configure?.length, 2);
+	assert.ok(
+		configure?.[0].instruction.includes(join(homeDir, ".claude", "CLAUDE.md")),
+	);
+	assert.ok(configure?.[1].instruction.includes(join(homeDir, ".claude.json")));
+});
+
+test("target bootstrap attributes a broken config without exposing its values", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "rules",
+		"opencode.json": "{ secret: not-json",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: versionOutput,
+		env: {},
+		targetId: "opencode",
+	});
+
+	assert.equal(report.bootstrap?.status, "needs-attention");
+	assert.equal(
+		report.bootstrap?.surfaces.find(({ name }) => name === "mcp")?.state,
+		"not-configured",
+	);
+	assert.equal(report.bootstrap?.steps[0].action, "resolve-finding");
+	assert.equal(report.bootstrap?.steps[0].severity, "error");
+	assert.ok(!JSON.stringify(report.bootstrap).includes("not-json"));
+});
+
+test("target bootstrap stays unknown outside verified adapter evidence", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: SUPPORTED_PATH,
+		runVersion: (path) =>
+			basename(path) === "opencode" ? "1.19.0" : versionOutput(path),
+		env: {},
+		targetId: "opencode",
+	});
+
+	assert.equal(report.bootstrap?.status, "unknown");
+	assert.ok(
+		report.bootstrap?.surfaces.every(({ state }) => state === "unknown"),
+	);
+	assert.match(
+		report.bootstrap?.steps[0].instruction ?? "",
+		/no setup is inferred/i,
+	);
+});
+
+test("unknown target adapter is a command error", () => {
+	const cwd = makeTree({});
+	assert.throws(
+		() =>
+			runReport({
+				cwd,
+				homeDir: EMPTY_HOME,
+				pathEnv: SUPPORTED_PATH,
+				runVersion: versionOutput,
+				env: {},
+				targetId: "missing",
+			}),
+		/unknown target "missing"/,
+	);
+});
+
 test("pretty collapses paths, repeats no state words, defaults to no ANSI", () => {
 	const homeDir = makeTree({ ".claude/CLAUDE.md": "rules" });
 	const cwd = makeTree({ "AGENTS.md": "rules" });

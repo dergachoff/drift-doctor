@@ -20,12 +20,13 @@ ${dim("  ( ~ ~")}
   (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
    \`---'
 
-usage: drift-doctor [--pretty] [--help] [--version]
+usage: drift-doctor [--target CLI] [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.
 JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed errors, 2 = command error.
 
+  --target CLI emit a read-only setup plan for one adapter
   --pretty    human-readable output instead of JSON
   --help      show this text
   --version   show the package version
@@ -36,9 +37,19 @@ ${dim(`"I diagnose my configs a quarter mile at a time."`)}`;
 /** @returns {number} exit code */
 function main() {
 	let pretty = false;
-	for (const arg of process.argv.slice(2)) {
+	let targetId;
+	const args = process.argv.slice(2);
+	for (let index = 0; index < args.length; index += 1) {
+		const arg = args[index];
 		if (arg === "--pretty") pretty = true;
-		else if (arg === "--help") {
+		else if (arg === "--target") {
+			targetId = args[index + 1];
+			if (!targetId || targetId.startsWith("--")) {
+				console.error("--target requires a CLI adapter id");
+				return 2;
+			}
+			index += 1;
+		} else if (arg === "--help") {
 			console.log(usage(wantColor(process.stdout)));
 			return 0;
 		} else if (arg === "--version") {
@@ -51,7 +62,7 @@ function main() {
 		}
 	}
 	const home = homedir();
-	const report = runReport({ cwd: process.cwd(), homeDir: home });
+	const report = runReport({ cwd: process.cwd(), homeDir: home, targetId });
 	const color = wantColor(process.stdout);
 	process.stdout.write(
 		`${

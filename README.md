@@ -25,6 +25,18 @@ npx drift-doctor
 
 JSON report goes to stdout. `--pretty` prints for humans instead.
 
+To onboard one newly installed agent, have that agent identify its adapter and
+run:
+
+```
+npx drift-doctor --target cursor
+```
+
+The report adds an ordered, target-specific setup plan derived from verified
+local rules, skills, MCP, and hook evidence. It remains read-only and never
+prints secret values; the invoking agent applies the plan and reruns the same
+command to verify it.
+
 Exit codes: `0` = no confirmed errors, `1` = confirmed errors, `2` =
 tool error. Advisory warnings are reported without failing CI.
 
@@ -64,6 +76,18 @@ JSON is the primary interface, built for agents to parse:
     { "cli": "codex", "name": "deploy", "scope": "project",
       "path": ".../SKILL.md" }
   ],
+  "bootstrap": {
+    "target": { "id": "cursor", "status": "checked" },
+    "status": "needs-attention",
+    "surfaces": [
+      { "name": "rules", "scope": "project", "coverage": "rules-root-files",
+        "state": "loaded", "evidence": [{ "path": "..." }] }
+    ],
+    "steps": [
+      { "action": "verify",
+        "instruction": "Rerun drift-doctor --target cursor ..." }
+    ]
+  },
   "findings": [
     { "check": "shadowing", "kind": "shadowed", "path": "...",
       "severity": "warning", "confidence": "confirmed",

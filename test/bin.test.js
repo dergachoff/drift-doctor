@@ -89,6 +89,20 @@ test("--pretty renders text instead of JSON", () => {
 	assert.throws(() => JSON.parse(result.stdout));
 });
 
+test("--target adds an agent-readable setup plan", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules" });
+	const result = runBin(cwd, ["--target", "opencode"]);
+	assert.equal(result.status, 0);
+	const report = JSON.parse(result.stdout);
+	assert.equal(report.bootstrap.target.id, "opencode");
+	assert.equal(report.bootstrap.status, "ready");
+	assert.equal(report.bootstrap.steps.at(-1).action, "verify");
+
+	const pretty = runBin(cwd, ["--target", "opencode", "--pretty"]);
+	assert.match(pretty.stdout, /target setup · opencode/);
+	assert.match(pretty.stdout, /next/);
+});
+
 test("--help and --version exit 0", () => {
 	const cwd = makeTree({});
 	assert.equal(runBin(cwd, ["--help"]).status, 0);
@@ -100,4 +114,15 @@ test("--help and --version exit 0", () => {
 test("unknown argument exits 2", () => {
 	const cwd = makeTree({});
 	assert.equal(runBin(cwd, ["--bogus"]).status, 2);
+});
+
+test("invalid --target input exits 2", () => {
+	const cwd = makeTree({});
+	assert.equal(runBin(cwd, ["--target"]).status, 2);
+	const unknown = runBin(cwd, ["--target", "missing"]);
+	assert.equal(unknown.status, 2);
+	assert.match(
+		unknown.stderr,
+		/known targets: opencode, claude-code, codex, omp, cursor/,
+	);
 });
