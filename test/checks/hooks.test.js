@@ -67,14 +67,51 @@ test("removed event key is flagged with its issue URL", () => {
 	assert.match(findings[0].message, /claude-code\/issues\/45688/);
 });
 
-test("unknown event is flagged with the known event list", () => {
+test("unknown event is flagged with the docs URL", () => {
 	const cwd = makeTree({
 		".claude/settings.json": JSON.stringify({ hooks: { FakeEvent: [] } }),
 	});
 	const findings = run(cwd);
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "unknown-event");
-	assert.match(findings[0].message, /PreToolUse/);
+	assert.match(findings[0].message, /docs\.anthropic\.com/);
+});
+
+test("quoted paths with spaces stay one token", () => {
+	const binDir = makeTree({ bash: "" });
+	const cwd = makeTree({
+		"hooks dir/ok.sh": "#!/usr/bin/env bash\n",
+	});
+	writeSettings(cwd, settings(`bash "${cwd}/hooks dir/ok.sh"`));
+	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
+	writeSettings(cwd, settings(`bash "${cwd}/hooks dir/missing.sh"`));
+	const findings = run(cwd, EMPTY_HOME, binDir);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "missing-script");
+	assert.match(findings[0].message, /hooks dir\/missing\.sh/);
+});
+
+test("exec form: command is the program, args are checked verbatim", () => {
+	const cwd = makeTree({ "hooks/ok.sh": "#!/usr/bin/env bash\n" });
+	const hooks = {
+		PreToolUse: [
+			{
+				matcher: "Bash",
+				hooks: [
+					{
+						type: "command",
+						command: "node",
+						args: [join(cwd, "hooks/missing.js")],
+					},
+				],
+			},
+		],
+	};
+	writeSettings(cwd, JSON.stringify({ hooks }));
+	const binDir = makeTree({ node: "" });
+	const findings = run(cwd, EMPTY_HOME, binDir);
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "missing-script");
 });
 
 test("hook program not on PATH is flagged; on PATH is not", () => {
