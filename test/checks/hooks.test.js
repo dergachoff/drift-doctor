@@ -101,7 +101,7 @@ test("exec form: command is the program, args are checked verbatim", () => {
 					{
 						type: "command",
 						command: "node",
-						args: [join(cwd, "hooks/missing.js")],
+						args: [join(cwd, "hooks/missing.js"), "-e"],
 					},
 				],
 			},
@@ -153,6 +153,34 @@ test("redirect targets and variable tokens are not flagged", () => {
 		"scripts/ok.sh": "#!/usr/bin/env bash\n",
 	});
 	assert.deepEqual(run(cwd, EMPTY_HOME, binDir), []);
+});
+
+test("shell expressions and globs are not treated as missing scripts", () => {
+	const binDir = makeTree({ bash: "", jq: "" });
+	const commands = [
+		"jq -r '.tool_response.filePath // .tool_input.file_path' | { read -r f; case \"$f\" in */app/*.ts|*/server/*.tsx) true ;; */api/*.py) true ;; esac; }; echo changed | grep -q '^api/'",
+		"bash -c './hooks/missing.sh'",
+	];
+	for (const command of commands) {
+		const cwd = makeTree({ ".claude/settings.json": settings(command) });
+		assert.deepEqual(run(cwd, EMPTY_HOME, binDir), [], command);
+	}
+});
+
+test("Windows interpreter script arguments are checked", () => {
+	const binDir = makeTree({ "cmd.exe": "", "powershell.exe": "" });
+	/** @type {Array<[string, number]>} */
+	const cases = [
+		[String.raw`powershell.exe -File C:\hooks\missing.ps1`, 1],
+		[String.raw`cmd.exe /c C:\hooks\missing.cmd`, 1],
+		[String.raw`powershell.exe -c C:\hooks\inline.ps1`, 0],
+	];
+	for (const [command, expected] of cases) {
+		const cwd = makeTree({ ".claude/settings.json": settings(command) });
+		const findings = run(cwd, EMPTY_HOME, binDir);
+		assert.equal(findings.length, expected, command);
+		assert.ok(findings.every((finding) => finding.kind === "missing-script"));
+	}
 });
 
 test("non-executable program is flagged", {
