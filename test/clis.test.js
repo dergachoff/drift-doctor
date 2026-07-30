@@ -77,6 +77,27 @@ test("cli data table is well-formed", () => {
 				cli.configHome.default,
 				`${cli.id}: config home default required`,
 			);
+			assert.ok(
+				cli.configHome.envSuffix === undefined || cli.configHome.envSuffix,
+				`${cli.id}: bad config home suffix`,
+			);
+			for (const [platform, config] of Object.entries(
+				cli.configHome.byPlatform ?? {},
+			)) {
+				assert.ok(PLATFORMS.has(platform), `${cli.id}: bad config platform`);
+				assert.ok(config.env, `${cli.id}: platform config home env required`);
+				assert.ok(
+					config.default,
+					`${cli.id}: platform config home default required`,
+				);
+				assert.ok(
+					config.envSuffix === undefined || config.envSuffix,
+					`${cli.id}: bad platform config home suffix`,
+				);
+			}
+		}
+		for (const statePath of cli.detect.statePaths ?? []) {
+			assert.ok(statePath, `${cli.id}: empty state path`);
 		}
 		assert.ok(
 			cli.ruleSurface === undefined ||
@@ -269,6 +290,10 @@ test("cli data table is well-formed", () => {
 				assert.ok(loc.path, `${label}: path required`);
 				assertPlatforms(loc, label);
 				assert.ok(
+					loc.format === undefined || loc.format === "jsonc",
+					`${label}: bad format`,
+				);
+				assert.ok(
 					loc.extensions
 						? !loc.hooksKey && !loc.bareHooks && loc.directory
 						: Boolean(loc.hooksKey) !== Boolean(loc.bareHooks),
@@ -339,6 +364,11 @@ test("cli data table is well-formed", () => {
 				cli.skills.nameFallback === undefined ||
 					cli.skills.nameFallback === "directory",
 				`${cli.id}: bad skill name fallback`,
+			);
+			assert.ok(
+				cli.skills.nameSource === undefined ||
+					cli.skills.nameSource === "directory",
+				`${cli.id}: bad skill name source`,
 			);
 			for (const loc of cli.skills.locations) {
 				assert.ok(
@@ -426,7 +456,10 @@ test("cli data table is well-formed", () => {
 				`${label}: bad rule section`,
 			);
 			assert.ok(
-				rule.activation === undefined || rule.activation === "always-apply",
+				rule.activation === undefined ||
+					rule.activation === "always-apply" ||
+					rule.activation === "cursor-always-apply" ||
+					rule.activation === "windsurf-always-on",
 				`${label}: bad rule activation`,
 			);
 			if (rule.onlyWhen !== undefined) {

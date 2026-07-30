@@ -2399,5 +2399,415 @@
 				"suggestedFix": "Move the local server definition into the config.yaml selected by Continue CLI; keep the directory if the Continue IDE extension still consumes it."
 			}
 		]
+	},
+	{
+		"id": "devin-cli",
+		"name": "Devin CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://devin.ai/blog/windsurf-is-now-devin-desktop",
+			"https://docs.devin.ai/desktop/releases",
+			"https://windsurf-stable.codeiumdata.com/darwin-arm64-dmg/stable/d5152ff5891d78b46644988943b78f408d06b861/Devin-darwin-arm64-3.6.22.dmg",
+			"https://docs.devin.ai/cli/reference/configuration/config-file",
+			"https://docs.devin.ai/cli/reference/configuration/global-vs-local",
+			"https://docs.devin.ai/cli/reference/configuration/read-config-from",
+			"https://docs.devin.ai/cli/extensibility/rules",
+			"https://docs.devin.ai/cli/extensibility/skills/overview",
+			"https://docs.devin.ai/cli/extensibility/mcp/configuration",
+			"https://docs.devin.ai/cli/extensibility/hooks/overview",
+			"https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks"
+		],
+		"detect": {
+			"commands": ["devin"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "3000.3.22",
+			"statePaths": [
+				"~/.codeium/windsurf/installation_id",
+				"~/.windsurf/argv.json",
+				"~/.codeium/windsurf/bin/windsurf"
+			]
+		},
+		"configHome": {
+			"env": "XDG_CONFIG_HOME",
+			"default": "~/.config/devin",
+			"envSuffix": "devin",
+			"byPlatform": {
+				"win32": {
+					"env": "APPDATA",
+					"default": "~/AppData/Roaming/devin",
+					"envSuffix": "devin"
+				}
+			}
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": [
+					"AGENTS.md",
+					"AGENTS.local.md",
+					"AGENT.md",
+					".windsurfrules",
+					"CLAUDE.md"
+				],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".cursor/rules"],
+				"directory": true,
+				"recursive": true,
+				"extensions": [".md", ".mdc"],
+				"coLoad": true,
+				"activation": "cursor-always-apply",
+				"walkUp": { "limit": "git-root", "mode": "root" }
+			},
+			{
+				"scope": "project",
+				"filenames": [".windsurf/rules"],
+				"directory": true,
+				"recursive": true,
+				"extensions": [".md"],
+				"coLoad": true,
+				"activation": "windsurf-always-on",
+				"walkUp": { "limit": "git-root", "mode": "root" },
+				"notes": "Conditional, manual, and agent-selected imported rules do not enter the always-loaded set. Nested lazy rule activation remains unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md", "AGENTS.local.md", "AGENT.md"],
+				"coLoad": true,
+				"baseDir": "~/.config/devin"
+			},
+			{
+				"scope": "user",
+				"filenames": ["CLAUDE.md"],
+				"baseDir": "~/.claude",
+				"notes": "Loaded while the default Claude import is enabled. read_config_from overrides remain unknown."
+			}
+		],
+		"mcp": [
+			{
+				"scope": "user",
+				"path": "~/.config/devin/mcp_config.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/devin/config.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".devin/mcp_config.json",
+				"walkUp": "nearest-directory",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".devin/config.json",
+				"walkUp": "nearest-directory",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".devin/mcp_config.local.json",
+				"walkUp": "nearest-directory",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".devin/config.local.json",
+				"walkUp": "nearest-directory",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args",
+				"notes": "Exact 3000.3.22 startup migrates mcpServers from combined config.json files into sibling mcp_config.json files. Both pre- and post-migration locations are checked."
+			},
+			{
+				"scope": "project",
+				"path": ".cursor/mcp.json",
+				"root": "git-root",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.codeium/windsurf/mcp_config.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".mcp.json",
+				"root": "git-root",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".claude/settings.json",
+				"root": "git-root",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": ".claude/settings.local.json",
+				"root": "git-root",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.claude.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.claude/settings.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.claude/settings.local.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.claude/mcp_servers.json",
+				"format": "jsonc",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "project",
+				"path": "opencode.json",
+				"root": "git-root",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"types": ["local", "remote"],
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/opencode/opencode.json",
+				"format": "jsonc",
+				"serversKey": "mcp",
+				"types": ["local", "remote"],
+				"remoteKeys": ["url"],
+				"commandStyle": "array"
+			},
+			{
+				"scope": "project",
+				"path": ".vscode/mcp.json",
+				"root": "git-root",
+				"format": "jsonc",
+				"serversKey": "servers",
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"notes": "Imports are enabled by default and merged by server name. read_config_from overrides, imported Zed schemas, OAuth session state, and transport-key validation remain unknown."
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"surface": "hooks",
+			"docsUrl": "https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks",
+			"events": [
+				"PreToolUse",
+				"PostToolUse",
+				"PermissionRequest",
+				"UserPromptSubmit",
+				"Stop",
+				"PostCompaction",
+				"SessionStart",
+				"SessionEnd"
+			],
+			"locations": [
+				{
+					"scope": "user",
+					"path": "~/.config/devin/config.json",
+					"format": "jsonc",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".devin/hooks.v1.json",
+					"walkUp": true,
+					"bareHooks": true
+				},
+				{
+					"scope": "project",
+					"path": ".devin/config.json",
+					"walkUp": true,
+					"format": "jsonc",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".devin/config.local.json",
+					"walkUp": true,
+					"format": "jsonc",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.json",
+					"walkUp": true,
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/settings.local.json",
+					"walkUp": true,
+					"hooksKey": "hooks"
+				},
+				{ "scope": "user", "path": "~/.claude.json", "hooksKey": "hooks" },
+				{
+					"scope": "user",
+					"path": "~/.claude/settings.json",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.claude/settings.local.json",
+					"hooksKey": "hooks",
+					"notes": "Claude imports are enabled by default. read_config_from overrides and invalid matcher regexes remain unknown."
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"requireDescription": true,
+			"nameSource": "directory",
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".devin/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".windsurf/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".claude/skills",
+					"root": "git-root",
+					"recursive": true
+				},
+				{
+					"scope": "project",
+					"path": ".claude/commands",
+					"root": "git-root",
+					"recursive": true,
+					"rootMarkdown": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.config/devin/skills",
+					"recursive": true
+				},
+				{ "scope": "user", "path": "~/.agents/skills", "recursive": true },
+				{
+					"scope": "user",
+					"path": "~/.codeium/windsurf/skills",
+					"recursive": true
+				},
+				{ "scope": "user", "path": "~/.claude/skills", "recursive": true },
+				{
+					"scope": "user",
+					"path": "~/.claude/commands",
+					"recursive": true,
+					"rootMarkdown": true
+				}
+			],
+			"notes": "Windsurf and Claude imports are enabled by default. read_config_from overrides, plugin skills, and duplicate-name precedence remain unknown."
+		},
+		"unsupportedConfigs": [
+			{
+				"surface": "hooks-windsurf",
+				"locations": [
+					{ "scope": "project", "path": ".windsurf/hooks.json" },
+					{ "scope": "user", "path": "~/.codeium/windsurf/hooks.json" }
+				],
+				"reason": "Devin CLI documents an explicit hooks migration instead of loading legacy Windsurf hook files.",
+				"suggestedFix": "Run devin migrate hooks for project hooks, then reconcile personal hook commands into native Devin config without copying secret values."
+			},
+			{
+				"surface": "rules-windsurf-global",
+				"locations": [
+					{
+						"scope": "user",
+						"path": "~/.codeium/windsurf/memories/global_rules.md"
+					}
+				],
+				"reason": "The documented Windsurf import does not include the legacy global-rules path.",
+				"suggestedFix": "Reconcile still-current rules into the native Devin user AGENTS.md; do not overwrite either file."
+			},
+			{
+				"surface": "skills-windsurf-workflows",
+				"locations": [
+					{ "scope": "project", "path": ".windsurf/workflows" },
+					{ "scope": "user", "path": "~/.codeium/windsurf/global_workflows" }
+				],
+				"reason": "Legacy Windsurf workflows are explicitly not imported as Devin skills.",
+				"suggestedFix": "Convert only still-used workflows into Devin skills and preserve intentional manual invocation semantics."
+			}
+		]
 	}
 ]

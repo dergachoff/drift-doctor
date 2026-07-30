@@ -227,6 +227,107 @@ test("current Cursor checks hooks and standard skill roots", () => {
 	assert.deepEqual(report.findings, []);
 });
 
+test("Devin checks native JSONC MCP, hooks, rules, and skills together", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "rules",
+		".devin/config.json": `{
+			// Native Devin config is JSONC.
+			"mcpServers": { "pre-migration": { "command": "node", "args": ["server.js"] } },
+			"hooks": {
+				"PreToolUse": [{ "hooks": [{ "type": "command", "command": "node .devin/hook.js" }] }]
+			}
+		}`,
+		".devin/mcp_config.json": `{
+			// Exact 3000.3.22 post-migration location.
+			"mcpServers": { "local": { "command": "node", "args": ["server.js"] } }
+		}`,
+		".devin/hook.js": "",
+		".agents/skills/review/SKILL.md":
+			"---\nname: manifest-label\ndescription: Review a change.\n---\n",
+	});
+	const homeDir = makeTree({});
+	const pathEnv = makeTree({ devin: "", node: "" });
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv,
+		runVersion: () => "devin 3000.3.22 (d5152ff5)",
+		env: {},
+		targetId: "devin-cli",
+	});
+	const devin = report.coverage.clis.find((cli) => cli.id === "devin-cli");
+
+	assert.deepEqual(devin?.checkedSurfaces, [
+		"rules-core",
+		"mcp-native",
+		"hooks",
+		"skills-local",
+	]);
+	assert.deepEqual(report.findings, []);
+	assert.ok(
+		report.skills.some(
+			(skill) => skill.cli === "devin-cli" && skill.name === "review",
+		),
+	);
+	assert.deepEqual(
+		report.bootstrap?.surfaces
+			.find((surface) => surface.name === "mcp" && surface.scope === "project")
+			?.evidence.map(({ path }) => path),
+		[join(cwd, ".devin/mcp_config.json"), join(cwd, ".devin/config.json")],
+	);
+});
+
+test("Devin reports legacy Windsurf state that needs explicit migration", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".windsurf/hooks.json": "{}",
+	});
+	const homeDir = makeTree({
+		".codeium/windsurf/memories/global_rules.md": "old rules",
+		".codeium/windsurf/global_workflows/legacy.md": "old workflow",
+	});
+	const pathEnv = makeTree({ devin: "" });
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv,
+		runVersion: () => "devin 3000.3.22 (d5152ff5)",
+		env: {},
+	});
+
+	assert.deepEqual(
+		report.findings.flatMap((finding) =>
+			finding.check === "compatibility" && finding.cli === "devin-cli"
+				? [finding.surface]
+				: [],
+		),
+		["hooks-windsurf", "rules-windsurf-global", "skills-windsurf-workflows"],
+	);
+});
+
+test("state-only Devin coverage gives a migration-first target step", () => {
+	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
+	const homeDir = makeTree({ ".windsurf/argv.json": "{}" });
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: "",
+		env: {},
+		targetId: "devin-cli",
+	});
+
+	assert.equal(
+		report.coverage.clis.find((cli) => cli.id === "devin-cli")?.status,
+		"state-only",
+	);
+	assert.match(formatPretty(report), /configuration found at .*argv\.json/);
+	assert.match(
+		report.bootstrap?.steps[0]?.instruction ?? "",
+		/migrate the stale state/,
+	);
+});
+
 test("target bootstrap turns verified Cursor state into an ordered setup plan", () => {
 	const cwd = makeTree({
 		".git/HEAD": "ref: refs/heads/main",

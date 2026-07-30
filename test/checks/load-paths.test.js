@@ -192,6 +192,34 @@ test("Gemini and Antigravity load their hierarchical default rule files", () => 
 	);
 });
 
+test("Devin loads standard and explicitly always-on imported rules", () => {
+	const root = makeTree({
+		".git/HEAD": "",
+		"AGENTS.md": "standard",
+		".cursor/rules/always.mdc": "---\nalwaysApply: true\n---\ncursor",
+		".cursor/rules/conditional.mdc": "---\ndescription: choose me\n---\ncursor",
+		".windsurf/rules/always.md": "---\ntrigger: always_on\n---\nwindsurf",
+		".windsurf/rules/manual.md": "---\ntrigger: manual\n---\nwindsurf",
+		".windsurf/rules/body-spoof.md": "trigger: always_on",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: root,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+	});
+	const project = pick(resolutions, "devin-cli", "project");
+
+	assert.deepEqual(
+		project.files.map((file) => file.path),
+		[
+			join(root, "AGENTS.md"),
+			join(root, ".cursor/rules/always.mdc"),
+			join(root, ".windsurf/rules/always.md"),
+		],
+	);
+	assert.ok(project.files.every((file) => file.loads));
+});
+
 test("OMP skips empty user context and sticky-rule files", () => {
 	const homeDir = makeTree({
 		".omp/agent/AGENTS.md": "",

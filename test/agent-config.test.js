@@ -130,6 +130,64 @@ test("OMP agent dir relocates user rules, MCP, and skills", () => {
 	);
 });
 
+test("Devin appends its config directory to XDG_CONFIG_HOME", () => {
+	const xdgHome = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { XDG_CONFIG_HOME: xdgHome },
+		platform: "linux",
+	});
+	const devin = result.clis[0];
+	const configHome = join(xdgHome, "devin");
+
+	assert.equal(
+		devin.rules.find((rule) => rule.baseDir === configHome)?.filenames[0],
+		"AGENTS.md",
+	);
+	assert.ok(
+		devin.mcp?.some(
+			(location) => location.path === join(configHome, "config.json"),
+		),
+	);
+	assert.ok(
+		devin.hooks?.locations.some(
+			(location) => location.path === join(configHome, "config.json"),
+		),
+	);
+	assert.ok(
+		devin.skills?.locations.some(
+			(location) => location.path === join(configHome, "skills"),
+		),
+	);
+});
+
+test("Devin uses the native APPDATA config home on Windows", () => {
+	const appData = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { APPDATA: appData },
+		platform: "win32",
+	});
+	const devin = result.clis[0];
+	const configHome = join(appData, "devin");
+
+	assert.ok(devin.rules.some((rule) => rule.baseDir === configHome));
+	assert.ok(
+		devin.mcp?.some(
+			(location) => location.path === join(configHome, "config.json"),
+		),
+	);
+	assert.ok(
+		devin.skills?.locations.some(
+			(location) => location.path === join(configHome, "skills"),
+		),
+	);
+});
+
 test("COPILOT_HOME relocates Copilot CLI user surfaces together", () => {
 	const configHome = makeTree({});
 	const result = resolveAgentConfig({

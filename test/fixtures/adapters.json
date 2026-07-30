@@ -147,6 +147,17 @@
 			"versionOutput": "1.5.47",
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": ["mcp-block-directories"]
+		},
+		{
+			"id": "devin-cli",
+			"command": "devin",
+			"versionOutput": "devin 3000.3.22 (d5152ff5)",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": [
+				"hooks-windsurf",
+				"rules-windsurf-global",
+				"skills-windsurf-workflows"
+			]
 		}
 	]
 }

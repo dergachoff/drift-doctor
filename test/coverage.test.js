@@ -4,7 +4,7 @@ import { basename } from "node:path";
 import test from "node:test";
 import { resolveCoverage } from "../lib/coverage.js";
 import { loadClis } from "../lib/data/clis.js";
-import { makeTree } from "./helpers.js";
+import { makeLinks, makeTree } from "./helpers.js";
 
 /**
  * @typedef {object} AdapterFixture
@@ -121,4 +121,39 @@ test("a failed version command leaves installed CLI coverage unknown", () => {
 	assert.equal(claude?.version, null);
 	assert.equal(claude?.status, "unknown-version");
 	assert.deepEqual(claude?.checkedSurfaces, []);
+});
+
+test("orphaned harness state is detected without claiming the CLI is installed", () => {
+	const homeDir = makeTree({ ".codeium/windsurf/installation_id": "local" });
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+		pathEnv: "",
+		homeDir,
+	});
+	const devin = coverage.clis[0];
+
+	assert.equal(coverage.detected, 1);
+	assert.equal(coverage.checked, 0);
+	assert.equal(devin.status, "state-only");
+	assert.equal(devin.path, `${homeDir}/.codeium/windsurf/installation_id`);
+	assert.equal(devin.command, null);
+	assert.deepEqual(devin.checkedSurfaces, []);
+});
+
+test("a dangling legacy launcher still counts as orphaned harness state", () => {
+	const homeDir = makeTree({ ".codeium/windsurf/bin/.keep": "" });
+	makeLinks(homeDir, {
+		".codeium/windsurf/bin/windsurf": "/Applications/NoSuch.app/windsurf",
+	});
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+		pathEnv: "",
+		homeDir,
+	});
+
+	assert.equal(coverage.clis[0].status, "state-only");
+	assert.equal(
+		coverage.clis[0].path,
+		`${homeDir}/.codeium/windsurf/bin/windsurf`,
+	);
 });
