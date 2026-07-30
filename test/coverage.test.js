@@ -39,7 +39,7 @@ test("coverage distinguishes checked, unsupported, and undetected CLIs", () => {
 	);
 	assert.deepEqual(
 		coverage.clis.find((cli) => cli.id === "codex")?.checkedSurfaces,
-		["rules", "hooks-json", "skills-local"],
+		["rules-user-config", "hooks-json", "skills-local"],
 	);
 	assert.equal(
 		coverage.clis.find((cli) => cli.id === "claude-code")?.status,

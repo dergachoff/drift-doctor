@@ -40,6 +40,19 @@ test("cli data table is well-formed", () => {
 		}
 
 		assert.ok(cli.detect.commands.length > 0, `${cli.id}: command required`);
+		if (cli.configHome !== undefined) {
+			assert.ok(cli.configHome.env, `${cli.id}: config home env required`);
+			assert.ok(
+				cli.configHome.default,
+				`${cli.id}: config home default required`,
+			);
+		}
+		assert.ok(
+			cli.ruleSurface === undefined ||
+				cli.ruleSurface === "rules" ||
+				cli.ruleSurface === "rules-user-config",
+			`${cli.id}: bad rule surface`,
+		);
 		for (const command of cli.detect.commands) {
 			assert.match(command, /^[a-z0-9-]+$/, `${cli.id}: bad command`);
 		}
@@ -133,6 +146,12 @@ test("cli data table is well-formed", () => {
 					typeof rule.skipEmpty,
 					"boolean",
 					`${label}: skipEmpty must be boolean`,
+				);
+			}
+			if (rule.fallbackConfigKey !== undefined) {
+				assert.ok(
+					rule.fallbackConfigKey,
+					`${label}: empty fallback config key`,
 				);
 			}
 			if (rule.onlyWhen !== undefined) {

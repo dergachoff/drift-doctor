@@ -23,6 +23,7 @@ function run(cwd) {
 		homeDir: EMPTY_HOME,
 		pathEnv: SUPPORTED_PATH,
 		runVersion: versionOutput,
+		env: {},
 	});
 }
 
@@ -118,12 +119,34 @@ test("unverified installed versions are reported but not checked", () => {
 		pathEnv: SUPPORTED_PATH,
 		runVersion: (path) =>
 			basename(path) === "opencode" ? "1.19.0" : versionOutput(path),
+		env: {},
 	});
 
 	assert.equal(report.coverage.detected, 2);
 	assert.equal(report.coverage.checked, 1);
 	assert.ok(report.loadPaths.every((entry) => entry.cli !== "opencode"));
 	assert.match(formatPretty(report), /1 of 2 detected CLIs checked/);
+});
+
+test("config for an unverified CLI is not diagnosed", () => {
+	const cwd = makeTree({ ".git/HEAD": "" });
+	const codexHome = makeTree({
+		"config.toml": 'project_doc_fallback_filenames = ["CLAUDE.md"',
+	});
+	const codexPath = makeTree({ codex: "" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: codexPath,
+		runVersion: () => "codex-cli 0.147.0",
+		env: { CODEX_HOME: codexHome },
+	});
+
+	assert.deepEqual(report.findings, []);
+	assert.equal(
+		report.coverage.clis.find((cli) => cli.id === "codex")?.status,
+		"unverified-version",
+	);
 });
 
 test("pretty collapses paths, repeats no state words, defaults to no ANSI", () => {
@@ -134,6 +157,7 @@ test("pretty collapses paths, repeats no state words, defaults to no ANSI", () =
 		homeDir,
 		pathEnv: SUPPORTED_PATH,
 		runVersion: versionOutput,
+		env: {},
 	});
 	const out = formatPretty(report, { homeDir });
 	assert.match(out, /~\/\.claude\/CLAUDE\.md/);

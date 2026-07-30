@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import test from "node:test";
+import { resolveAgentConfig } from "../lib/agent-config.js";
+import { resolveLoadPaths } from "../lib/checks/load-paths.js";
+import { loadClis } from "../lib/data/clis.js";
+import { makeTree } from "./helpers.js";
+
+test("Codex home and configured fallback filenames feed rule resolution", () => {
+	const homeDir = makeTree({});
+	const cwd = makeTree({
+		".git/HEAD": "",
+		".custom-codex/config.toml":
+			'project_doc_fallback_filenames = ["CLAUDE.md"]\n',
+		".custom-codex/AGENTS.md": "global rules",
+		"CLAUDE.md": "project rules",
+	});
+	const codexHome = join(cwd, ".custom-codex");
+	const configured = resolveAgentConfig({
+		clis: loadClis(),
+		cwd,
+		homeDir,
+		env: { CODEX_HOME: ".custom-codex" },
+	});
+	const codex = configured.clis.filter((cli) => cli.id === "codex");
+	const paths = resolveLoadPaths({ cwd, homeDir, clis: codex });
+
+	assert.deepEqual(configured.findings, []);
+	assert.ok(
+		paths.some((entry) =>
+			entry.files.some(
+				(file) => file.path === join(cwd, "CLAUDE.md") && file.loads,
+			),
+		),
+	);
+	assert.ok(
+		paths.some((entry) =>
+			entry.files.some(
+				(file) => file.path === join(codexHome, "AGENTS.md") && file.loads,
+			),
+		),
+	);
+	assert.equal(
+		codex[0].hooks?.locations.find((location) => location.scope === "user")
+			?.path,
+		join(codexHome, "hooks.json"),
+	);
+});
+
+test("a malformed fallback list is a precise config finding", () => {
+	const codexHome = makeTree({
+		"config.toml": 'project_doc_fallback_filenames = ["CLAUDE.md"\n',
+	});
+	const result = resolveAgentConfig({
+		clis: loadClis(),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { CODEX_HOME: codexHome },
+	});
+
+	assert.equal(result.findings.length, 1);
+	assert.equal(result.findings[0].kind, "invalid-config-value");
+	assert.equal(
+		result.findings[0].evidence[0].path,
+		join(codexHome, "config.toml"),
+	);
+});
+
+test("fallback filenames accept TOML strings, comments, and multiline arrays", () => {
+	const codexHome = makeTree({
+		"config.toml": `project_doc_fallback_filenames = [
+			'CLAUDE.md', # literal string
+			"nested\\\\AGENTS.md",
+		]
+		[projects.'/tmp/example']
+		trust_level = "trusted"
+		`,
+	});
+	const result = resolveAgentConfig({
+		clis: loadClis(),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { CODEX_HOME: codexHome },
+	});
+	const projectRules = result.clis
+		.find((cli) => cli.id === "codex")
+		?.rules.find((rule) => rule.scope === "project");
+
+	assert.deepEqual(result.findings, []);
+	assert.deepEqual(projectRules?.filenames, [
+		"AGENTS.override.md",
+		"AGENTS.md",
+		"CLAUDE.md",
+		"nested\\AGENTS.md",
+	]);
+});

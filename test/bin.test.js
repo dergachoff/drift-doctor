@@ -36,6 +36,7 @@ function runBin(cwd, args = []) {
 			...process.env,
 			HOME: EMPTY_HOME,
 			USERPROFILE: EMPTY_HOME,
+			CODEX_HOME: "",
 			PATH: CLI_PATH,
 		},
 		encoding: "utf8",
