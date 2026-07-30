@@ -381,3 +381,51 @@ test("hook directories and per-command cwd are checked", () => {
 		[],
 	);
 });
+
+test("Antigravity named hooks check grouped and direct commands", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".agents/hooks.json": JSON.stringify({
+			active: {
+				PreToolUse: [
+					{ matcher: "write_file", hooks: [{ command: "node ./run.js" }] },
+				],
+				Stop: [{ command: "node ./run.js" }],
+			},
+			disabled: {
+				enabled: false,
+				Stop: [{ command: "missing-disabled-binary" }],
+			},
+		}),
+		".agents/run.js": "",
+		"packages/app/.keep": "",
+	});
+	const pathEnv = makeTree({ node: "" });
+	const antigravity = loadClis().filter((cli) => cli.id === "antigravity-cli");
+
+	assert.deepEqual(
+		checkHooks({
+			cwd: join(root, "packages", "app"),
+			homeDir: EMPTY_HOME,
+			clis: antigravity,
+			pathEnv,
+		}),
+		[],
+	);
+});
+
+test("Antigravity rejects malformed named hooks", () => {
+	const root = makeTree({
+		".agents/hooks.json": JSON.stringify({ broken: [] }),
+	});
+	const findings = checkHooks({
+		cwd: root,
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) => cli.id === "antigravity-cli"),
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "invalid-entry");
+	assert.equal(findings[0].evidence[0].pointer, "/broken");
+});

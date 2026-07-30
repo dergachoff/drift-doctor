@@ -28,6 +28,7 @@ test("dangling symlink is flagged", () => {
 		"cursor",
 		"copilot-cli",
 		"vscode",
+		"antigravity-cli",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

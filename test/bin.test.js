@@ -123,6 +123,6 @@ test("invalid --target input exits 2", () => {
 	assert.equal(unknown.status, 2);
 	assert.match(
 		unknown.stderr,
-		/known targets: opencode, claude-code, codex, omp, cursor, copilot-cli, vscode/,
+		/known targets: opencode, claude-code, codex, omp, cursor, copilot-cli, vscode, gemini-cli, antigravity-cli/,
 	);
 });

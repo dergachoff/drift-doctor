@@ -104,6 +104,15 @@ test("cli data table is well-formed", () => {
 				`${label}: bad bareServers`,
 			);
 			assert.ok(
+				loc.remoteKeys === undefined ||
+					(Array.isArray(loc.remoteKeys) && loc.remoteKeys.length > 0),
+				`${label}: bad remoteKeys`,
+			);
+			assert.ok(
+				loc.disabledKey === undefined || Boolean(loc.disabledKey),
+				`${label}: bad disabledKey`,
+			);
+			assert.ok(
 				loc.commandStyle === "string-args" || loc.commandStyle === "array",
 				`${label}: bad commandStyle`,
 			);
@@ -125,7 +134,9 @@ test("cli data table is well-formed", () => {
 		if (cli.hooks !== undefined) {
 			const label = `${cli.id} hooks`;
 			assert.ok(
-				cli.hooks.shape === "event-matchers" || cli.hooks.shape === "commands",
+				cli.hooks.shape === "event-matchers" ||
+					cli.hooks.shape === "commands" ||
+					cli.hooks.shape === "named-event-matchers",
 				`${label}: bad shape`,
 			);
 			assert.ok(
@@ -135,6 +146,12 @@ test("cli data table is well-formed", () => {
 				`${label}: bad surface`,
 			);
 			assert.ok(cli.hooks.events.length > 0, `${label}: events required`);
+			assert.ok(
+				(cli.hooks.directEvents ?? []).every((event) =>
+					cli.hooks?.events.includes(event),
+				),
+				`${label}: direct event must be known`,
+			);
 			for (const keys of Object.values(cli.hooks.commandKeys ?? {})) {
 				assert.ok(
 					Array.isArray(keys) && keys.length > 0,
@@ -155,7 +172,10 @@ test("cli data table is well-formed", () => {
 					`${label}: bad scope`,
 				);
 				assert.ok(loc.path, `${label}: path required`);
-				assert.ok(loc.hooksKey, `${label}: hooksKey required`);
+				assert.ok(
+					Boolean(loc.hooksKey) !== Boolean(loc.bareHooks),
+					`${label}: exactly one hooksKey or bareHooks required`,
+				);
 				assert.ok(
 					loc.root === undefined || loc.root === "git-root",
 					`${label}: bad root`,
@@ -167,7 +187,8 @@ test("cli data table is well-formed", () => {
 				assert.ok(
 					loc.shape === undefined ||
 						loc.shape === "event-matchers" ||
-						loc.shape === "commands",
+						loc.shape === "commands" ||
+						loc.shape === "named-event-matchers",
 					`${label}: bad location shape`,
 				);
 				assert.ok(

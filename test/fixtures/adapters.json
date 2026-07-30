@@ -64,6 +64,25 @@
 				"skills-local"
 			],
 			"unsupportedSurfaces": []
+		},
+		{
+			"id": "gemini-cli",
+			"command": "gemini",
+			"versionOutput": "0.53.0",
+			"checkedSurfaces": ["rules-core", "mcp", "hooks", "skills-local"],
+			"unsupportedSurfaces": []
+		},
+		{
+			"id": "antigravity-cli",
+			"command": "agy",
+			"versionOutput": "1.1.8",
+			"checkedSurfaces": [
+				"rules-core",
+				"mcp-native",
+				"hooks-json",
+				"skills-local"
+			],
+			"unsupportedSurfaces": []
 		}
 	]
 }

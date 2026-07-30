@@ -777,5 +777,189 @@
 				]
 			}
 		]
+	},
+	{
+		"id": "gemini-cli",
+		"name": "Gemini CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://github.com/google-gemini/gemini-cli/releases/tag/v0.53.0",
+			"https://github.com/google-gemini/gemini-cli/blob/v0.53.0/docs/cli/gemini-md.md",
+			"https://github.com/google-gemini/gemini-cli/blob/v0.53.0/docs/reference/configuration.md",
+			"https://github.com/google-gemini/gemini-cli/blob/v0.53.0/docs/hooks/index.md",
+			"https://github.com/google-gemini/gemini-cli/blob/v0.53.0/docs/cli/using-agent-skills.md"
+		],
+		"detect": {
+			"commands": ["gemini"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.53.0"
+		},
+		"configHome": { "env": "GEMINI_CLI_HOME", "default": "~" },
+		"ruleSurface": "rules-core",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".gemini/settings.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["httpUrl", "url"],
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.gemini/settings.json",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["httpUrl", "url"],
+				"commandStyle": "string-args"
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"docsUrl": "https://github.com/google-gemini/gemini-cli/blob/v0.53.0/docs/hooks/index.md",
+			"events": [
+				"SessionStart",
+				"SessionEnd",
+				"BeforeAgent",
+				"AfterAgent",
+				"BeforeModel",
+				"AfterModel",
+				"BeforeToolSelection",
+				"BeforeTool",
+				"AfterTool",
+				"PreCompress",
+				"Notification"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".gemini/settings.json",
+					"root": "git-root",
+					"hooksKey": "hooks"
+				},
+				{
+					"scope": "user",
+					"path": "~/.gemini/settings.json",
+					"hooksKey": "hooks"
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"locations": [
+				{ "scope": "project", "path": ".gemini/skills", "walkUp": true },
+				{ "scope": "project", "path": ".agents/skills", "walkUp": true },
+				{ "scope": "user", "path": "~/.gemini/skills" },
+				{ "scope": "user", "path": "~/.agents/skills" }
+			],
+			"notes": "Local project and user roots are checked. Configured context filenames, enablement state, extension skills, and below-cwd just-in-time discovery remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["GEMINI.md"],
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Default hierarchical GEMINI.md files are checked. context.fileName overrides and below-cwd just-in-time discovery remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["GEMINI.md"],
+				"baseDir": "~/.gemini"
+			}
+		]
+	},
+	{
+		"id": "antigravity-cli",
+		"name": "Antigravity CLI",
+		"verified": "2026-07-30",
+		"sources": [
+			"https://antigravity.google/docs/cli/getting-started",
+			"https://antigravity.google/docs/cli/gcli-migration",
+			"https://antigravity.google/docs/mcp",
+			"https://antigravity.google/docs/hooks",
+			"https://antigravity.google/docs/skills",
+			"https://antigravity.google/docs/ide/rules"
+		],
+		"detect": {
+			"commands": ["agy"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.1.8"
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".agents/mcp_config.json",
+				"root": "git-root",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["serverUrl"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			},
+			{
+				"scope": "user",
+				"path": "~/.gemini/config/mcp_config.json",
+				"serversKey": "mcpServers",
+				"remoteKeys": ["serverUrl"],
+				"disabledKey": "disabled",
+				"commandStyle": "string-args"
+			}
+		],
+		"hooks": {
+			"shape": "named-event-matchers",
+			"surface": "hooks-json",
+			"directEvents": ["PreInvocation", "PostInvocation", "Stop"],
+			"docsUrl": "https://antigravity.google/docs/hooks",
+			"events": [
+				"PreToolUse",
+				"PostToolUse",
+				"PreInvocation",
+				"PostInvocation",
+				"Stop"
+			],
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".agents/hooks.json",
+					"root": "git-root",
+					"bareHooks": true,
+					"commandBase": "config-dir"
+				},
+				{
+					"scope": "user",
+					"path": "~/.gemini/config/hooks.json",
+					"bareHooks": true,
+					"commandBase": "config-dir"
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"requireDescription": true,
+			"nameFallback": "directory",
+			"locations": [
+				{ "scope": "project", "path": ".agents/skills", "walkUp": true },
+				{ "scope": "project", "path": ".agent/skills", "walkUp": true },
+				{ "scope": "user", "path": "~/.gemini/config/skills" },
+				{ "scope": "user", "path": "~/.gemini/antigravity-cli/skills" }
+			],
+			"notes": "Current and migration-documented local roots are checked. Their mutual precedence, plugins, and skill enablement remain unknown."
+		},
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": ["GEMINI.md", "AGENTS.md"],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Always-active hierarchical files are checked. Structured .agents/rules and legacy .agent/rules with activation metadata remain unknown."
+			},
+			{
+				"scope": "user",
+				"filenames": ["GEMINI.md"],
+				"baseDir": "~/.gemini"
+			}
+		]
 	}
 ]

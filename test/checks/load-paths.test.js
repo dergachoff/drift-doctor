@@ -155,6 +155,42 @@ test("Codex global override wins only when it is non-empty", () => {
 	);
 });
 
+test("Gemini and Antigravity load their hierarchical default rule files", () => {
+	const root = makeTree({
+		".git/HEAD": "",
+		"GEMINI.md": "root gemini",
+		"AGENTS.md": "root agents",
+		"sub/GEMINI.md": "nested gemini",
+		"sub/AGENTS.md": "nested agents",
+	});
+	const resolutions = resolveLoadPaths({
+		cwd: join(root, "sub"),
+		homeDir: EMPTY_HOME,
+		clis: loadClis().filter((cli) =>
+			["gemini-cli", "antigravity-cli"].includes(cli.id),
+		),
+	});
+	const gemini = pick(resolutions, "gemini-cli", "project");
+	const antigravity = pick(resolutions, "antigravity-cli", "project");
+
+	assert.deepEqual(
+		gemini.files.map((file) => file.path),
+		[join(root, "GEMINI.md"), join(root, "sub", "GEMINI.md")],
+	);
+	assert.deepEqual(
+		antigravity.files.map((file) => file.path),
+		[
+			join(root, "GEMINI.md"),
+			join(root, "AGENTS.md"),
+			join(root, "sub", "GEMINI.md"),
+			join(root, "sub", "AGENTS.md"),
+		],
+	);
+	assert.ok(
+		[...gemini.files, ...antigravity.files].every((file) => file.loads),
+	);
+});
+
 test("OMP skips empty user context and sticky-rule files", () => {
 	const homeDir = makeTree({
 		".omp/agent/AGENTS.md": "",

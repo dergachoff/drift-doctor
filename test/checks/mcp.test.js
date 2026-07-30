@@ -205,3 +205,32 @@ test("Copilot CLI accepts a bare project MCP server map", () => {
 		[],
 	);
 });
+
+test("Gemini and Antigravity recognize only their documented remote keys", () => {
+	const root = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".gemini/settings.json": JSON.stringify({
+			mcpServers: { remote: { httpUrl: "https://example.com/gemini" } },
+		}),
+		".agents/mcp_config.json": JSON.stringify({
+			mcpServers: {
+				remote: { serverUrl: "https://example.com/antigravity" },
+				off: { command: "missing-disabled-binary", disabled: true },
+				legacy: { url: "https://example.com/legacy" },
+			},
+		}),
+	});
+	const clis = loadClis().filter((cli) =>
+		["gemini-cli", "antigravity-cli"].includes(cli.id),
+	);
+	const findings = checkMcp({
+		cwd: root,
+		homeDir: EMPTY_HOME,
+		clis,
+		pathEnv: EMPTY_PATH,
+	});
+
+	assert.equal(findings.length, 1);
+	assert.equal(findings[0].kind, "invalid-entry");
+	assert.equal(findings[0].server, "legacy");
+});

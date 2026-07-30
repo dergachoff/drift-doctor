@@ -370,6 +370,28 @@ test("target bootstrap attributes a broken config without exposing its values", 
 	assert.ok(!JSON.stringify(report.bootstrap).includes("not-json"));
 });
 
+test("target bootstrap recognizes Antigravity bare hook declarations", () => {
+	const cwd = makeTree({
+		".agents/hooks.json": JSON.stringify({ setup: { Stop: [] } }),
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ agy: "" }),
+		runVersion: () => "1.1.8",
+		env: {},
+		targetId: "antigravity-cli",
+	});
+	const hooks = report.bootstrap?.surfaces.find(
+		(surface) => surface.name === "hooks" && surface.scope === "project",
+	);
+
+	assert.equal(hooks?.state, "declared");
+	assert.deepEqual(hooks?.evidence, [
+		{ path: join(cwd, ".agents", "hooks.json") },
+	]);
+});
+
 test("target bootstrap stays unknown outside verified adapter evidence", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({

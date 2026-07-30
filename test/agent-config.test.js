@@ -157,3 +157,34 @@ test("COPILOT_HOME relocates Copilot CLI user surfaces together", () => {
 	assert.ok(paths.length > 0);
 	assert.ok(paths.every((path) => path?.startsWith(configHome)));
 });
+
+test("GEMINI_CLI_HOME relocates Gemini and shared agent user roots", () => {
+	const configHome = makeTree({});
+	const result = resolveAgentConfig({
+		clis: loadClis().filter((cli) => cli.id === "gemini-cli"),
+		cwd: makeTree({ ".git/HEAD": "" }),
+		homeDir: makeTree({}),
+		env: { GEMINI_CLI_HOME: configHome },
+	});
+	const gemini = result.clis[0];
+	const userPaths = [
+		...gemini.rules
+			.filter((location) => location.scope === "user")
+			.map((location) => location.baseDir),
+		...(gemini.mcp ?? [])
+			.filter((location) => location.scope === "user")
+			.map((location) => location.path),
+		...(gemini.hooks?.locations ?? [])
+			.filter((location) => location.scope === "user")
+			.map((location) => location.path),
+		...(gemini.skills?.locations ?? [])
+			.filter((location) => location.scope === "user")
+			.map((location) => location.path),
+	];
+
+	assert.ok(userPaths.length > 0);
+	assert.ok(userPaths.every((path) => path?.startsWith(configHome)));
+	assert.ok(
+		userPaths.some((path) => path?.endsWith(join(".agents", "skills"))),
+	);
+});
