@@ -2,7 +2,13 @@
 import { homedir } from "node:os";
 import { formatPretty, packageVersion, runReport } from "../lib/report.js";
 
-const USAGE = `usage: drift-doctor [--pretty] [--help] [--version]
+const USAGE = `   ~ ~ (  ~
+  ( ~ ~
+   .---.
+  (  +  )  drift-doctor
+   \`---'
+
+usage: drift-doctor [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.

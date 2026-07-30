@@ -1,5 +1,11 @@
 # drift-doctor
 
+```
+ ═══════════════════════▸  what you think your agents load
+ ══════════╗
+           ╚════════════▸  what they actually load
+```
+
 Read-only diagnostic for people juggling multiple coding-agent CLIs
 (Claude Code, opencode, ...). It checks the *wiring* of your existing
 setup and reports what each CLI would actually load per scope — and what
@@ -85,3 +91,10 @@ with behavior).
 ## License
 
 MIT
+
+```
+ `~-..,,__       __,,..-~~''``~~-..,,__       __,,..-~'
+         ``~~--..,,____,,..--~~''     ``~~--..,,___,,..--~~'
+
+                d r i f t   d o c t o r
+```
