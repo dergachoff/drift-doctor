@@ -928,6 +928,97 @@ test("Aider target bootstraps peer rules through its read list", () => {
 	);
 });
 
+test("switch comparison names effective rule and skill differences", () => {
+	const manifest = "---\nname: review\ndescription: Review changes.\n---\n";
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "shared rules",
+		".agents/skills/review/SKILL.md": manifest,
+		".kimi-code/skills/kimi/SKILL.md":
+			"---\nname: kimi\ndescription: Kimi-only workflow.\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ cmdc: "", kimi: "" }),
+		runVersion: (path) => (basename(path) === "cmdc" ? "1.5.0" : "0.31.0"),
+		env: {},
+		compareIds: ["command-code", "kimi-code"],
+	});
+	const byName = new Map(
+		report.comparison?.surfaces.map((surface) => [surface.name, surface]),
+	);
+
+	assert.equal(report.comparison?.status, "different");
+	assert.equal(report.comparison?.from.id, "command-code");
+	assert.equal(report.comparison?.to.id, "kimi-code");
+	assert.equal(byName.get("rules")?.result, "same");
+	assert.equal(byName.get("skills")?.result, "different");
+	assert.deepEqual(byName.get("skills")?.differences, {
+		fromOnly: [],
+		toOnly: ["project:kimi"],
+		changed: [],
+	});
+	assert.deepEqual(byName.get("skills")?.from.limitations, [
+		{ coverage: "skills-extra", state: "unknown" },
+	]);
+	assert.equal(byName.get("mcp")?.result, "unknown");
+	assert.equal(byName.get("hooks")?.result, "unknown");
+	const pretty = formatPretty(report);
+	assert.match(pretty, /switch · Command Code → Kimi Code/);
+	assert.match(pretty, /to only: project:kimi/);
+	assert.doesNotMatch(pretty, /load paths/);
+});
+
+test("switch comparison detects different effective rule content", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "Codex rules",
+		"CLAUDE.md": "Claude rules",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ codex: "", claude: "" }),
+		runVersion: (path) =>
+			basename(path) === "codex" ? "0.146.0" : "2.1.220 (Claude Code)",
+		env: {},
+		compareIds: ["codex", "claude-code"],
+	});
+	const rules = report.comparison?.surfaces.find(
+		(surface) => surface.name === "rules",
+	);
+
+	assert.equal(rules?.result, "different");
+	assert.equal(rules?.reason, "effective rule content differs by scope");
+	assert.doesNotMatch(
+		JSON.stringify(report.comparison),
+		/Codex rules|Claude rules/,
+	);
+});
+
+test("switch comparison does not call matching partial skill coverage equal", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".agents/skills/review/SKILL.md":
+			"---\nname: review\ndescription: Review changes.\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ cmdc: "", kimi: "" }),
+		runVersion: (path) => (basename(path) === "cmdc" ? "1.5.0" : "0.31.0"),
+		env: {},
+		compareIds: ["command-code", "kimi-code"],
+	});
+	const skills = report.comparison?.surfaces.find(
+		(surface) => surface.name === "skills",
+	);
+
+	assert.equal(skills?.result, "unknown");
+	assert.match(skills?.reason ?? "", /additional coverage is unknown/);
+});
+
 test("unknown target adapter is a command error", () => {
 	const cwd = makeTree({});
 	assert.throws(

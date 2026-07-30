@@ -103,6 +103,27 @@ test("--target adds an agent-readable setup plan", () => {
 	assert.match(pretty.stdout, /next/);
 });
 
+test("--compare adds JSON and pretty switch output", () => {
+	const cwd = makeTree({ "AGENTS.md": "rules", "CLAUDE.md": "other rules" });
+	const result = runBin(cwd, ["--compare", "opencode", "claude-code"]);
+	assert.equal(result.status, 0);
+	const report = JSON.parse(result.stdout);
+	assert.equal(report.comparison.from.id, "opencode");
+	assert.equal(report.comparison.to.id, "claude-code");
+	assert.equal(report.comparison.surfaces.length, 4);
+
+	const pretty = runBin(cwd, [
+		"--compare",
+		"opencode",
+		"claude-code",
+		"--pretty",
+	]);
+	assert.equal(pretty.status, 0);
+	assert.match(pretty.stdout, /switch · opencode → Claude Code/);
+	assert.match(pretty.stdout, /setup diagnostic:/);
+	assert.doesNotMatch(pretty.stdout, /symptoms|load paths/);
+});
+
 test("--help and --version exit 0", () => {
 	const cwd = makeTree({});
 	assert.equal(runBin(cwd, ["--help"]).status, 0);
@@ -124,5 +145,24 @@ test("invalid --target input exits 2", () => {
 	assert.match(
 		unknown.stderr,
 		/known targets: opencode, claude-code, codex, omp, cursor, copilot-cli, vscode, gemini-cli, antigravity-cli/,
+	);
+});
+
+test("invalid --compare input exits 2", () => {
+	const cwd = makeTree({});
+	assert.equal(runBin(cwd, ["--compare", "opencode"]).status, 2);
+	assert.equal(runBin(cwd, ["--compare", "opencode", "opencode"]).status, 2);
+	const unknown = runBin(cwd, ["--compare", "missing", "opencode"]);
+	assert.equal(unknown.status, 2);
+	assert.match(unknown.stderr, /unknown target "missing"/);
+	assert.equal(
+		runBin(cwd, [
+			"--target",
+			"opencode",
+			"--compare",
+			"opencode",
+			"claude-code",
+		]).status,
+		2,
 	);
 });

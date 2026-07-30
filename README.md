@@ -37,6 +37,16 @@ local rules, skills, MCP, and hook evidence. It remains read-only and never
 prints secret values; the invoking agent applies the plan and reruns the same
 command to verify it.
 
+To check what changes when switching agents:
+
+```
+npx drift-doctor --compare codex opencode
+```
+
+Rules and skills are compared by effective scope and content where static
+evidence is readable. MCP and hook configuration state is compared, but their
+effective identity stays `unknown` until drift-doctor can prove it.
+
 Exit codes: `0` = no confirmed errors, `1` = confirmed errors, `2` =
 tool error. Advisory warnings are reported without failing CI.
 
@@ -94,6 +104,24 @@ JSON is the primary interface, built for agents to parse:
       "evidence": [{ "path": "..." }],
       "message": "...", "suggestedFix": "..." }
   ]
+}
+```
+
+`bootstrap` and `comparison` are optional and mutually exclusive. A comparison
+reports each wiring surface without exposing rule, skill, or config contents:
+
+```json
+{
+  "comparison": {
+    "from": { "id": "codex", "status": "checked" },
+    "to": { "id": "opencode", "status": "checked" },
+    "status": "different",
+    "surfaces": [
+      { "name": "skills", "result": "different",
+        "differences": { "fromOnly": [], "toOnly": ["project:review"],
+          "changed": [] } }
+    ]
+  }
 }
 ```
 

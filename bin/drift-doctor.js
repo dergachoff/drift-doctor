@@ -20,13 +20,14 @@ ${dim("  ( ~ ~")}
   (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
    \`---'
 
-usage: drift-doctor [--target CLI] [--pretty] [--help] [--version]
+usage: drift-doctor [--target CLI | --compare FROM TO] [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.
 JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed errors, 2 = command error.
 
   --target CLI emit a read-only setup plan for one adapter
+  --compare    compare the effective wiring of two adapters
   --pretty    human-readable output instead of JSON
   --help      show this text
   --version   show the package version
@@ -38,6 +39,8 @@ ${dim(`"I diagnose my configs a quarter mile at a time."`)}`;
 function main() {
 	let pretty = false;
 	let targetId;
+	/** @type {[string, string] | undefined} */
+	let compareIds;
 	const args = process.argv.slice(2);
 	for (let index = 0; index < args.length; index += 1) {
 		const arg = args[index];
@@ -49,6 +52,24 @@ function main() {
 				return 2;
 			}
 			index += 1;
+		} else if (arg === "--compare") {
+			const fromId = args[index + 1];
+			const toId = args[index + 2];
+			if (
+				!fromId ||
+				fromId.startsWith("--") ||
+				!toId ||
+				toId.startsWith("--")
+			) {
+				console.error("--compare requires FROM and TO adapter ids");
+				return 2;
+			}
+			if (fromId === toId) {
+				console.error("--compare FROM and TO must differ");
+				return 2;
+			}
+			compareIds = [fromId, toId];
+			index += 2;
 		} else if (arg === "--help") {
 			console.log(usage(wantColor(process.stdout)));
 			return 0;
@@ -61,8 +82,17 @@ function main() {
 			return 2;
 		}
 	}
+	if (targetId && compareIds) {
+		console.error("--target and --compare are mutually exclusive");
+		return 2;
+	}
 	const home = homedir();
-	const report = runReport({ cwd: process.cwd(), homeDir: home, targetId });
+	const report = runReport({
+		cwd: process.cwd(),
+		homeDir: home,
+		targetId,
+		compareIds,
+	});
 	const color = wantColor(process.stdout);
 	process.stdout.write(
 		`${
