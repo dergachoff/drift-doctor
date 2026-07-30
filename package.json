@@ -1,0 +1,21 @@
+{
+	"name": "drift-doctor",
+	"version": "0.0.0",
+	"description": "Read-only diagnostic for multi-CLI agent coding setups: reports what each CLI would actually load, and what is broken, shadowed, or duplicated.",
+	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": ">=20"
+	},
+	"bin": {
+		"drift-doctor": "bin/drift-doctor.js"
+	},
+	"files": [
+		"bin",
+		"lib",
+		"SKILL.md"
+	],
+	"scripts": {
+		"test": "node --test"
+	}
+}
