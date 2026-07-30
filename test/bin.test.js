@@ -126,7 +126,9 @@ test("--compare adds JSON and pretty switch output", () => {
 
 test("--help and --version exit 0", () => {
 	const cwd = makeTree({});
-	assert.equal(runBin(cwd, ["--help"]).status, 0);
+	const help = runBin(cwd, ["--help"]);
+	assert.equal(help.status, 0);
+	assert.match(help.stdout, /--live/);
 	const version = runBin(cwd, ["--version"]);
 	assert.equal(version.status, 0);
 	assert.match(version.stdout, /^\d+\.\d+\.\d+/);

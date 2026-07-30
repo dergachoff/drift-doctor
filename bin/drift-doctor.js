@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { homedir } from "node:os";
 import {
+	addLiveChecks,
 	formatPretty,
 	packageVersion,
 	painter,
@@ -20,7 +21,7 @@ ${dim("  ( ~ ~")}
   (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
    \`---'
 
-usage: drift-doctor [--target CLI | --compare FROM TO] [--pretty] [--help] [--version]
+usage: drift-doctor [--target CLI | --compare FROM TO] [--live] [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.
@@ -28,6 +29,7 @@ JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed e
 
   --target CLI emit a read-only setup plan for one adapter
   --compare    compare the effective wiring of two adapters
+  --live       check public GitHub skill sources for upstream drift
   --pretty    human-readable output instead of JSON
   --help      show this text
   --version   show the package version
@@ -35,9 +37,10 @@ JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed e
 ${dim(`"I diagnose my configs a quarter mile at a time."`)}`;
 }
 
-/** @returns {number} exit code */
-function main() {
+/** @returns {Promise<number>} exit code */
+async function main() {
 	let pretty = false;
+	let live = false;
 	let targetId;
 	/** @type {[string, string] | undefined} */
 	let compareIds;
@@ -45,6 +48,7 @@ function main() {
 	for (let index = 0; index < args.length; index += 1) {
 		const arg = args[index];
 		if (arg === "--pretty") pretty = true;
+		else if (arg === "--live") live = true;
 		else if (arg === "--target") {
 			targetId = args[index + 1];
 			if (!targetId || targetId.startsWith("--")) {
@@ -87,12 +91,13 @@ function main() {
 		return 2;
 	}
 	const home = homedir();
-	const report = runReport({
+	let report = runReport({
 		cwd: process.cwd(),
 		homeDir: home,
 		targetId,
 		compareIds,
 	});
+	if (live) report = await addLiveChecks(report, { homeDir: home });
 	const color = wantColor(process.stdout);
 	process.stdout.write(
 		`${
@@ -110,7 +115,7 @@ function main() {
 }
 
 try {
-	process.exitCode = main();
+	process.exitCode = await main();
 } catch (err) {
 	console.error(
 		`drift-doctor: ${err instanceof Error ? err.message : String(err)}`,

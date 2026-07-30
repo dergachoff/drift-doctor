@@ -47,6 +47,16 @@ Rules and skills are compared by effective scope and content where static
 evidence is readable. MCP and hook configuration state is compared, but their
 effective identity stays `unknown` until drift-doctor can prove it.
 
+To opt into a read-only upstream freshness check for locked skills:
+
+```
+npx drift-doctor --live
+```
+
+Live checks use unauthenticated requests to public GitHub repositories only.
+They do not read tokens or invoke an updater. Private and non-GitHub sources
+remain `unknown`; each skill is capped at 200 files and 5 MiB.
+
 Exit codes: `0` = no confirmed errors, `1` = confirmed errors, `2` =
 tool error. Advisory warnings are reported without failing CI.
 
@@ -71,7 +81,10 @@ tool error. Advisory warnings are reported without failing CI.
    and same-name collisions across discovery roots.
 7. **Skill locks** — project `skills-lock.json` v1 content drift and global
    `.skill-lock.json` v3 missing installs. Global Git tree hashes are not
-   misreported as local-content hashes; upstream update checks remain offline.
+   misreported as local-content hashes.
+8. **Live skill freshness** — with `--live`, compare supported lock entries to
+   their public GitHub source and report current, changed, removed, or unknown
+   state without updating anything.
 
 ## Output contract
 
@@ -94,6 +107,11 @@ JSON is the primary interface, built for agents to parse:
       "state": "checked", "version": 1, "entries": 4,
       "comparison": "content" }
   ],
+  "skillUpdates": {
+    "status": "checked", "checked": 4, "current": 3,
+    "updates": 1, "removed": 0, "unknown": 0,
+    "skills": []
+  },
   "bootstrap": {
     "target": { "id": "cursor", "status": "checked" },
     "status": "needs-attention",
@@ -115,8 +133,9 @@ JSON is the primary interface, built for agents to parse:
 }
 ```
 
-`bootstrap` and `comparison` are optional and mutually exclusive. A comparison
-reports each wiring surface without exposing rule, skill, or config contents:
+`bootstrap`, `comparison`, and `skillUpdates` are optional; `bootstrap` and
+`comparison` are mutually exclusive. A comparison reports each wiring surface
+without exposing rule, skill, or config contents:
 
 ```json
 {
@@ -139,8 +158,9 @@ through its own tools. The schema versions with the package version.
 
 Skill-lock support follows the `vercel-labs/skills` [project lock v1](https://github.com/vercel-labs/skills/blob/7cb7db64dc1201052dea305e508a2fc490f7e5e2/src/local-lock.ts)
 and [global lock v3](https://github.com/vercel-labs/skills/blob/7cb7db64dc1201052dea305e508a2fc490f7e5e2/src/skill-lock.ts)
-contracts, verified 2026-07-30. It reads `$XDG_STATE_HOME` for the global lock
-when configured and works with native Node paths on Windows.
+contracts and [Git tree semantics](https://github.com/vercel-labs/skills/blob/7cb7db64dc1201052dea305e508a2fc490f7e5e2/src/blob.ts), verified 2026-07-30.
+It reads `$XDG_STATE_HOME` for the global lock when configured and works with
+native Node paths on Windows.
 
 ## Supported CLIs
 
