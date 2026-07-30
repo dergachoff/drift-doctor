@@ -80,11 +80,29 @@ test("cli data table is well-formed", () => {
 				`${label}: bad scope`,
 			);
 			assert.ok(loc.path, `${label}: path required`);
+			assert.ok(
+				loc.root === undefined || loc.root === "git-root",
+				`${label}: bad root`,
+			);
 			assert.ok(loc.serversKey, `${label}: serversKey required`);
 			assert.ok(
 				loc.commandStyle === "string-args" || loc.commandStyle === "array",
 				`${label}: bad commandStyle`,
 			);
+		}
+		for (const config of cli.unsupportedConfigs ?? []) {
+			const label = `${cli.id} unsupported ${config.surface}`;
+			assert.ok(config.surface, `${label}: surface required`);
+			assert.ok(config.locations.length > 0, `${label}: locations required`);
+			assert.ok(config.reason, `${label}: reason required`);
+			assert.ok(config.suggestedFix, `${label}: suggestedFix required`);
+			for (const loc of config.locations) {
+				assert.ok(
+					loc.scope === "project" || loc.scope === "user",
+					`${label}: bad scope`,
+				);
+				assert.ok(loc.path, `${label}: path required`);
+			}
 		}
 		if (cli.hooks !== undefined) {
 			const label = `${cli.id} hooks`;

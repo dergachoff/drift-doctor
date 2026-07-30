@@ -1,0 +1,48 @@
+{
+	"checks": [
+		"load-paths",
+		"shadowing",
+		"symlinks",
+		"mcp",
+		"hooks",
+		"skills",
+		"compatibility"
+	],
+	"adapters": [
+		{
+			"id": "opencode",
+			"command": "opencode",
+			"versionOutput": "1.18.9",
+			"checkedSurfaces": ["rules", "mcp"],
+			"unsupportedSurfaces": []
+		},
+		{
+			"id": "claude-code",
+			"command": "claude",
+			"versionOutput": "2.1.220 (Claude Code)",
+			"checkedSurfaces": ["rules", "mcp", "hooks"],
+			"unsupportedSurfaces": []
+		},
+		{
+			"id": "codex",
+			"command": "codex",
+			"versionOutput": "codex-cli 0.146.0",
+			"checkedSurfaces": ["rules-user-config", "hooks-json", "skills-local"],
+			"unsupportedSurfaces": []
+		},
+		{
+			"id": "omp",
+			"command": "omp",
+			"versionOutput": "omp/17.2.0",
+			"checkedSurfaces": ["rules-core", "mcp-native", "skills-native"],
+			"unsupportedSurfaces": []
+		},
+		{
+			"id": "cursor",
+			"command": "cursor-agent",
+			"versionOutput": "2025.09.18-7ae6800",
+			"checkedSurfaces": ["rules-root-files", "mcp"],
+			"unsupportedSurfaces": ["hooks", "skills"]
+		}
+	]
+}

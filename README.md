@@ -80,15 +80,16 @@ through its own tools. The schema versions with the package version.
 ## Supported CLIs
 
 Per-CLI knowledge lives in [`lib/data/clis.json`](lib/data/clis.json) as
-declarative data. Rule loading is checked for **opencode**, **Claude Code**,
-and **Codex**; MCP, hook, and skill coverage is listed separately in every report.
+declarative data. The current adapters are **opencode**, **Claude Code**,
+**Codex**, **OMP**, and **Cursor CLI**; exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —
 wrong load paths reported confidently are worse than no tool.
 
-Adding a CLI = a data-table PR with sources, plus any schema fields the
-new CLI needs. See AGENTS.md for the rules (zero runtime deps, tests
-with behavior).
+Adding a CLI starts with one sourced data-table entry and one row in
+[`test/fixtures/adapters.json`](test/fixtures/adapters.json). Add a shared schema
+primitive only when the harness needs behavior the existing resolvers cannot
+express, with one focused behavior fixture. See AGENTS.md for the rules.
 
 ## Non-goals
 

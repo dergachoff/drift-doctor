@@ -1,69 +1,62 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import test from "node:test";
 import { resolveCoverage } from "../lib/coverage.js";
 import { loadClis } from "../lib/data/clis.js";
 import { makeTree } from "./helpers.js";
 
-test("coverage reports checked and undetected CLIs", () => {
-	const pathEnv = makeTree({
-		codex: "",
-		"cursor-agent": "",
-		omp: "",
-		opencode: "",
-	});
-	/** @type {Record<string, string>} */
-	const output = {
-		codex: "codex-cli 0.146.0",
-		"cursor-agent": "2025.09.18-7ae6800",
-		omp: "omp/17.2.0",
-		opencode: "1.18.9",
-	};
+/**
+ * @typedef {object} AdapterFixture
+ * @property {string} id
+ * @property {string} command
+ * @property {string} versionOutput
+ * @property {string[]} checkedSurfaces
+ * @property {string[]} unsupportedSurfaces
+ */
+
+const matrix = /** @type {{ checks: string[], adapters: AdapterFixture[] }} */ (
+	JSON.parse(
+		readFileSync(new URL("./fixtures/adapters.json", import.meta.url), "utf8"),
+	)
+);
+
+test("every adapter passes the detection and surface conformance matrix", () => {
+	const clis = loadClis();
+	assert.deepEqual(
+		clis.map(({ id }) => id),
+		matrix.adapters.map(({ id }) => id),
+		"add every adapter to test/fixtures/adapters.json",
+	);
+	const byCommand = new Map(
+		matrix.adapters.map((adapter) => [adapter.command, adapter]),
+	);
+	const pathEnv = makeTree(
+		Object.fromEntries(matrix.adapters.map(({ command }) => [command, ""])),
+	);
 	const coverage = resolveCoverage({
-		clis: loadClis(),
+		clis,
 		pathEnv,
-		runVersion: (path) => output[basename(path)],
+		runVersion: (path) => byCommand.get(basename(path))?.versionOutput ?? null,
 	});
 
-	assert.equal(coverage.detected, 4);
-	assert.equal(coverage.checked, 4);
-	assert.deepEqual(coverage.checks, [
-		"load-paths",
-		"shadowing",
-		"symlinks",
-		"mcp",
-		"hooks",
-		"skills",
-		"compatibility",
-	]);
-	assert.equal(
-		coverage.clis.find((cli) => cli.id === "opencode")?.status,
-		"checked",
-	);
-	assert.equal(
-		coverage.clis.find((cli) => cli.id === "codex")?.status,
-		"checked",
-	);
-	assert.deepEqual(
-		coverage.clis.find((cli) => cli.id === "codex")?.checkedSurfaces,
-		["rules-user-config", "hooks-json", "skills-local"],
-	);
-	assert.deepEqual(
-		coverage.clis.find((cli) => cli.id === "omp")?.checkedSurfaces,
-		["rules-core", "mcp-native", "skills-native"],
-	);
-	assert.deepEqual(
-		coverage.clis.find((cli) => cli.id === "cursor")?.checkedSurfaces,
-		["rules-root-files", "mcp"],
-	);
-	assert.deepEqual(
-		coverage.clis.find((cli) => cli.id === "cursor")?.unsupportedSurfaces,
-		["hooks", "skills"],
-	);
-	assert.equal(
-		coverage.clis.find((cli) => cli.id === "claude-code")?.status,
-		"not-detected",
-	);
+	assert.equal(coverage.detected, matrix.adapters.length);
+	assert.equal(coverage.checked, matrix.adapters.length);
+	assert.deepEqual(coverage.checks, matrix.checks);
+	for (const expected of matrix.adapters) {
+		const actual = coverage.clis.find(({ id }) => id === expected.id);
+		assert.equal(actual?.status, "checked", expected.id);
+		assert.deepEqual(
+			actual?.checkedSurfaces,
+			expected.checkedSurfaces,
+			expected.id,
+		);
+		assert.deepEqual(
+			actual?.unsupportedSurfaces,
+			expected.unsupportedSurfaces,
+			expected.id,
+		);
+	}
 });
 
 test("an installed version outside the verified version is not checked", () => {
