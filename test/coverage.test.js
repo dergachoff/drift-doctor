@@ -14,6 +14,7 @@ import { makeLinks, makeTree } from "./helpers.js";
  * @property {string} versionOutput
  * @property {string[]} checkedSurfaces
  * @property {string[]} unsupportedSurfaces
+ * @property {string[]} [migrationSurfaces]
  * @property {string[]} [unknownSurfaces]
  */
 
@@ -68,6 +69,11 @@ test("every adapter passes the detection and surface conformance matrix", () => 
 			expected.id,
 		);
 		assert.deepEqual(
+			actual?.migrationSurfaces,
+			expected.migrationSurfaces ?? [],
+			expected.id,
+		);
+		assert.deepEqual(
 			actual?.unknownSurfaces,
 			expected.unknownSurfaces ?? [],
 			expected.id,
@@ -95,6 +101,71 @@ test("Windows desktop metadata detects ZCode without launching it", () => {
 	assert.equal(coverage.clis[0].command, null);
 	assert.equal(coverage.clis[0].path, null);
 	assert.match(args.at(-1) ?? "", /CurrentVersion\\Uninstall/);
+});
+
+test("macOS desktop metadata detects the current Devin app", () => {
+	const homeDir = makeTree({
+		"Applications/Devin.app/Contents/Info.plist": "",
+	});
+	const pathEnv = makeTree({ plutil: "" });
+	/** @type {string[]} */
+	let args = [];
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "devin-desktop"),
+		pathEnv,
+		homeDir,
+		platform: "darwin",
+		runVersion: (_path, versionArgs) => {
+			args = versionArgs;
+			return "3.6.22";
+		},
+	});
+
+	assert.equal(coverage.clis[0].status, "checked");
+	assert.equal(coverage.clis[0].command, null);
+	assert.equal(coverage.clis[0].version, "3.6.22");
+	assert.equal(coverage.clis[0].path, `${homeDir}/Applications/Devin.app`);
+	assert.equal(
+		args.at(-1),
+		`${homeDir}/Applications/Devin.app/Contents/Info.plist`,
+	);
+});
+
+test("Windows desktop metadata detects the current Devin app", () => {
+	const pathEnv = makeTree({ "powershell.exe": "" });
+	/** @type {string[]} */
+	let args = [];
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "devin-desktop"),
+		pathEnv,
+		homeDir: makeTree({}),
+		platform: "win32",
+		runVersion: (_path, versionArgs) => {
+			args = versionArgs;
+			return "3.6.22";
+		},
+	});
+
+	assert.equal(coverage.clis[0].status, "checked");
+	assert.equal(coverage.clis[0].command, null);
+	assert.equal(coverage.clis[0].version, "3.6.22");
+	assert.match(args.at(-1) ?? "", /CurrentVersion\\Uninstall/);
+	assert.match(args.at(-1) ?? "", /Devin Desktop/);
+});
+
+test("the Devin Desktop launcher identifies the verified desktop build", () => {
+	const pathEnv = makeTree({ "devin-desktop": "" });
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "devin-desktop"),
+		pathEnv,
+		homeDir: makeTree({}),
+		platform: "linux",
+		runVersion: () => "1.126.0\nbuild-id\nx64",
+	});
+
+	assert.equal(coverage.clis[0].status, "checked");
+	assert.equal(coverage.clis[0].command, "devin-desktop");
+	assert.equal(coverage.clis[0].version, "1.126.0");
 });
 
 test("Letta Code CLI coverage is platform-neutral on Windows", () => {
@@ -197,10 +268,10 @@ test("a failed version command leaves installed CLI coverage unknown", () => {
 	assert.deepEqual(claude?.checkedSurfaces, []);
 });
 
-test("orphaned harness state is detected without claiming the CLI is installed", () => {
+test("orphaned Windsurf state is detected without claiming Desktop is installed", () => {
 	const homeDir = makeTree({ ".codeium/windsurf/installation_id": "local" });
 	const coverage = resolveCoverage({
-		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+		clis: loadClis().filter((cli) => cli.id === "devin-desktop"),
 		pathEnv: "",
 		homeDir,
 	});
@@ -220,7 +291,7 @@ test("a dangling legacy launcher still counts as orphaned harness state", () => 
 		".codeium/windsurf/bin/windsurf": "/Applications/NoSuch.app/windsurf",
 	});
 	const coverage = resolveCoverage({
-		clis: loadClis().filter((cli) => cli.id === "devin-cli"),
+		clis: loadClis().filter((cli) => cli.id === "devin-desktop"),
 		pathEnv: "",
 		homeDir,
 	});

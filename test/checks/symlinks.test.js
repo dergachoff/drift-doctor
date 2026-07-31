@@ -38,6 +38,7 @@ test("dangling symlink is flagged", () => {
 		"goose",
 		"continue-cli",
 		"devin-cli",
+		"devin-desktop",
 		"kimi-code",
 		"command-code",
 		"zcode",

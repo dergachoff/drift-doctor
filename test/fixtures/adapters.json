@@ -163,6 +163,18 @@
 			]
 		},
 		{
+			"id": "devin-desktop",
+			"command": "devin-desktop",
+			"versionOutput": "1.126.0\nbuild-id\narm64",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": [],
+			"migrationSurfaces": [
+				"desktop-windsurf-user-data",
+				"desktop-windsurf-extensions"
+			],
+			"unknownSurfaces": ["agents-desktop-activation", "agents-acp-registry"]
+		},
+		{
 			"id": "kimi-code",
 			"command": "kimi",
 			"versionOutput": "0.31.0",

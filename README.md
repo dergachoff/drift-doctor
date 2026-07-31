@@ -221,7 +221,8 @@ declarative data. The current adapters are **opencode**, **Claude Code**,
 **Codex**, **OMP**, **Cursor CLI**, **GitHub Copilot CLI**, **VS Code Agent**,
 **Gemini CLI**, **Antigravity CLI**, **Cline CLI**, **Pi**, **Kiro CLI**,
 **Qwen Code**, **Kilo Code**, **Crush**, **Goose**, **Continue CLI**,
-**Devin CLI**, **Kimi Code**, **Command Code**, **Aider**, and **ZCode**;
+**Devin CLI**, **Devin Desktop**, **Kimi Code**, **Command Code**, **Aider**,
+and **ZCode**;
 exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Behavior
 that can't be pinned from sources is reported as `unknown`, never guessed —
@@ -234,6 +235,8 @@ express, with one focused behavior fixture. Shared primitives cover executable
 and read-only desktop metadata detection, rule directories, JSON and script
 hook directories, nested activation paths, per-location hook shapes,
 OS-specific hook commands, plugin hook roots, and nested or bare hook maps.
+Adapters with the same wiring contract can use `extends` on an earlier entry and
+override only detection, migration, or unsupported surfaces.
 MCP adapters can declare nested, bare, map, or list definitions in JSON, JSONC,
 or generated-style YAML, plus transport aliases, enable keys, same-scope
 fallbacks, and invocation-path templates. Rule adapters can select non-empty

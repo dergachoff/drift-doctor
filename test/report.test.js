@@ -283,35 +283,70 @@ test("Devin checks native JSONC MCP, hooks, rules, and skills together", () => {
 	);
 });
 
-test("Devin reports legacy Windsurf state that needs explicit migration", () => {
+test("Devin Desktop reports legacy Windsurf state that needs migration", () => {
 	const cwd = makeTree({
 		".git/HEAD": "ref: refs/heads/main",
 		".windsurf/hooks.json": "{}",
 	});
 	const homeDir = makeTree({
+		"Library/Application Support/Windsurf/User/settings.json": "{}",
+		".windsurf/extensions/extensions.json": "[]",
 		".codeium/windsurf/memories/global_rules.md": "old rules",
 		".codeium/windsurf/global_workflows/legacy.md": "old workflow",
 	});
-	const pathEnv = makeTree({ devin: "" });
+	const pathEnv = makeTree({ "devin-desktop": "" });
 	const report = runReport({
 		cwd,
 		homeDir,
 		pathEnv,
-		runVersion: () => "devin 3000.3.22 (d5152ff5)",
+		runVersion: () => "1.126.0\nbuild-id\narm64",
 		env: {},
 	});
 
 	assert.deepEqual(
 		report.findings.flatMap((finding) =>
-			finding.check === "compatibility" && finding.cli === "devin-cli"
+			finding.check === "compatibility" && finding.cli === "devin-desktop"
 				? [finding.surface]
 				: [],
 		),
-		["hooks-windsurf", "rules-windsurf-global", "skills-windsurf-workflows"],
+		["desktop-windsurf-user-data", "desktop-windsurf-extensions"],
+	);
+	const migrations = report.findings.filter(
+		(finding) => finding.kind === "migration-needed",
+	);
+	assert.equal(migrations.length, 2);
+	assert.ok(
+		migrations.every(
+			(finding) =>
+				finding.severity === "warning" && finding.confidence === "confirmed",
+		),
 	);
 });
 
-test("state-only Devin coverage gives a migration-first target step", () => {
+test("Devin Desktop suppresses migration findings when current state exists", () => {
+	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
+	const homeDir = makeTree({
+		"Library/Application Support/Windsurf/User/settings.json": "{}",
+		"Library/Application Support/Devin/User/settings.json": "{}",
+		".windsurf/extensions/extensions.json": "[]",
+		".devin/extensions/extensions.json": "[]",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ "devin-desktop": "" }),
+		runVersion: () => "1.126.0\nbuild-id\narm64",
+		env: {},
+	});
+
+	assert.equal(
+		report.findings.filter((finding) => finding.kind === "migration-needed")
+			.length,
+		0,
+	);
+});
+
+test("state-only Devin Desktop coverage gives a migration-first target step", () => {
 	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
 	const homeDir = makeTree({ ".windsurf/argv.json": "{}" });
 	const report = runReport({
@@ -319,11 +354,11 @@ test("state-only Devin coverage gives a migration-first target step", () => {
 		homeDir,
 		pathEnv: "",
 		env: {},
-		targetId: "devin-cli",
+		targetId: "devin-desktop",
 	});
 
 	assert.equal(
-		report.coverage.clis.find((cli) => cli.id === "devin-cli")?.status,
+		report.coverage.clis.find((cli) => cli.id === "devin-desktop")?.status,
 		"state-only",
 	);
 	assert.match(formatPretty(report), /Configuration exists at .*argv\.json/);

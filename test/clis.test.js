@@ -321,6 +321,31 @@ test("cli data table is well-formed", () => {
 				);
 			}
 		}
+		for (const config of cli.migrationConfigs ?? []) {
+			const label = `${cli.id} migration ${config.surface}`;
+			assert.ok(config.surface, `${label}: surface required`);
+			assert.ok(
+				config.legacyLocations.length > 0,
+				`${label}: legacy locations required`,
+			);
+			assert.ok(
+				config.currentLocations.length > 0,
+				`${label}: current locations required`,
+			);
+			assert.ok(config.reason, `${label}: reason required`);
+			assert.ok(config.suggestedFix, `${label}: suggestedFix required`);
+			for (const loc of [
+				...config.legacyLocations,
+				...config.currentLocations,
+			]) {
+				assert.ok(
+					loc.scope === "project" || loc.scope === "user",
+					`${label}: bad scope`,
+				);
+				assert.ok(loc.path, `${label}: path required`);
+				assertPlatforms(loc, label);
+			}
+		}
 		for (const config of cli.unknownConfigs ?? []) {
 			const label = `${cli.id} unknown ${config.surface}`;
 			assert.ok(config.surface, `${label}: surface required`);
@@ -707,4 +732,20 @@ test("cli data table is well-formed", () => {
 			);
 		}
 	}
+});
+
+test("derived adapters inherit a shared surface contract without data copies", () => {
+	const clis = loadClis();
+	const cli = clis.find((entry) => entry.id === "devin-cli");
+	const desktop = clis.find((entry) => entry.id === "devin-desktop");
+
+	assert.ok(cli && desktop);
+	assert.deepEqual(desktop.rules, cli.rules);
+	assert.deepEqual(desktop.mcp, cli.mcp);
+	assert.deepEqual(desktop.hooks, cli.hooks);
+	assert.deepEqual(desktop.skills, cli.skills);
+	assert.deepEqual(desktop.unsupportedConfigs, []);
+	assert.ok(cli.sources.every((source) => desktop.sources.includes(source)));
+	assert.ok(desktop.sources.includes("https://docs.devin.ai/desktop/acp"));
+	assert.ok(!("extends" in desktop));
 });

@@ -20,6 +20,7 @@ const coverage = {
 			supportedSurfaces: ["mcp"],
 			checkedSurfaces: ["mcp"],
 			unsupportedSurfaces: [],
+			migrationSurfaces: [],
 			unknownSurfaces: [],
 			status: "checked",
 		},

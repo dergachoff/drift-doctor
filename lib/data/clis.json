@@ -2456,9 +2456,8 @@
 			"versionArgs": ["--version"],
 			"verifiedVersion": "3000.3.22",
 			"statePaths": [
-				"~/.codeium/windsurf/installation_id",
-				"~/.windsurf/argv.json",
-				"~/.codeium/windsurf/bin/windsurf"
+				"~/.config/devin/config.json",
+				"~/AppData/Roaming/devin/config.json"
 			]
 		},
 		"configHome": {
@@ -2841,6 +2840,160 @@
 				],
 				"reason": "Legacy Windsurf workflows are explicitly not imported as Devin skills.",
 				"suggestedFix": "Convert only still-used workflows into Devin skills and preserve intentional manual invocation semantics."
+			}
+		]
+	},
+	{
+		"id": "devin-desktop",
+		"extends": "devin-cli",
+		"name": "Devin Desktop",
+		"verified": "2026-07-31",
+		"sources": [
+			"https://devin.ai/blog/windsurf-is-now-devin-desktop",
+			"https://docs.devin.ai/desktop/devin-desktop-faq",
+			"https://docs.devin.ai/desktop/getting-started",
+			"https://docs.devin.ai/desktop/devin-local",
+			"https://docs.devin.ai/desktop/acp",
+			"https://docs.devin.ai/desktop/releases",
+			"https://windsurf-stable.codeiumdata.com/darwin-arm64-dmg/stable/d5152ff5891d78b46644988943b78f408d06b861/Devin-darwin-arm64-3.6.22.dmg"
+		],
+		"detect": {
+			"commands": ["devin-desktop"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "1.126.0",
+			"statePaths": [
+				"~/.codeium/windsurf/installation_id",
+				"~/.windsurf/argv.json",
+				"~/.codeium/windsurf/bin/windsurf",
+				"~/Library/Application Support/Devin/argv.json",
+				"~/AppData/Roaming/Devin/argv.json",
+				"~/.config/Devin/argv.json"
+			],
+			"metadata": [
+				{
+					"platforms": ["darwin"],
+					"commands": ["plutil"],
+					"statePaths": [
+						"/Applications/Devin.app",
+						"~/Applications/Devin.app",
+						"/Applications/Windsurf.app",
+						"~/Applications/Windsurf.app"
+					],
+					"versionArgs": [
+						"-extract",
+						"CFBundleShortVersionString",
+						"raw",
+						"{path}/Contents/Info.plist"
+					]
+				},
+				{
+					"platforms": ["win32"],
+					"commands": ["powershell.exe", "powershell"],
+					"versionArgs": [
+						"-NoProfile",
+						"-NonInteractive",
+						"-Command",
+						"$app = Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -in @('Devin','Devin Desktop','Windsurf') } | Select-Object -First 1; if ($app) { $app.DisplayVersion }"
+					]
+				}
+			]
+		},
+		"migrationConfigs": [
+			{
+				"surface": "desktop-windsurf-user-data",
+				"legacyLocations": [
+					{
+						"scope": "user",
+						"path": "~/Library/Application Support/Windsurf",
+						"platforms": ["darwin"]
+					},
+					{
+						"scope": "user",
+						"path": "~/AppData/Roaming/Windsurf",
+						"platforms": ["win32"]
+					},
+					{
+						"scope": "user",
+						"path": "~/.config/Windsurf",
+						"platforms": ["linux"]
+					}
+				],
+				"currentLocations": [
+					{
+						"scope": "user",
+						"path": "~/Library/Application Support/Devin",
+						"platforms": ["darwin"]
+					},
+					{
+						"scope": "user",
+						"path": "~/AppData/Roaming/Devin",
+						"platforms": ["win32"]
+					},
+					{
+						"scope": "user",
+						"path": "~/.config/Devin",
+						"platforms": ["linux"]
+					}
+				],
+				"reason": "Devin Desktop copies legacy IDE data into its new per-OS directory on first run.",
+				"suggestedFix": "Run Devin Desktop once, then verify settings and workspace state exist in the new Devin directory before removing legacy data."
+			},
+			{
+				"surface": "desktop-windsurf-extensions",
+				"legacyLocations": [
+					{ "scope": "user", "path": "~/.windsurf/extensions" }
+				],
+				"currentLocations": [
+					{ "scope": "user", "path": "~/.devin/extensions" }
+				],
+				"reason": "Devin Desktop keeps legacy extensions read-only and writes migrated extensions under ~/.devin/extensions.",
+				"suggestedFix": "Run Devin Desktop's migration, then verify required extensions exist under ~/.devin/extensions before removing the legacy directory."
+			}
+		],
+		"unsupportedConfigs": [],
+		"unknownConfigs": [
+			{
+				"surface": "agents-desktop-activation",
+				"locations": [
+					{
+						"scope": "user",
+						"path": "~/Library/Application Support/Devin/User/settings.json",
+						"platforms": ["darwin"]
+					},
+					{
+						"scope": "user",
+						"path": "~/AppData/Roaming/Devin/User/settings.json",
+						"platforms": ["win32"]
+					},
+					{
+						"scope": "user",
+						"path": "~/.config/Devin/User/settings.json",
+						"platforms": ["linux"]
+					}
+				],
+				"reason": "An installed Desktop build does not prove that Devin Local, Cascade, or a third-party agent is enabled and selected; team policy can also gate agent availability."
+			},
+			{
+				"surface": "agents-acp-registry",
+				"locations": [
+					{ "scope": "user", "path": "~/.windsurf/acp/registry.json" },
+					{
+						"scope": "user",
+						"path": "~/.windsurf-next/acp/registry.json"
+					}
+				],
+				"reason": "Devin Desktop launches Codex, Claude Agent, OpenCode, Gemini CLI, Junie, and custom agents through a local ACP registry, but drift-doctor does not yet validate registry entries or their platform launch commands."
+			}
+		],
+		"variants": [
+			{
+				"version": "3.6.22",
+				"verified": "2026-07-31",
+				"sources": [
+					"https://docs.devin.ai/desktop/releases",
+					"https://docs.devin.ai/desktop/devin-desktop-faq",
+					"https://windsurf-stable.codeiumdata.com/darwin-arm64-dmg/stable/d5152ff5891d78b46644988943b78f408d06b861/Devin-darwin-arm64-3.6.22.dmg"
+				]
 			}
 		]
 	},
