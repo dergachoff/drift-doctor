@@ -30,6 +30,12 @@ test("discovers Codex repo and user skills and flags same-name drift", () => {
 	assert.equal(result.findings.length, 1);
 	assert.equal(result.findings[0].kind, "collision");
 	assert.equal(result.findings[0].name, "deploy");
+	assert.deepEqual(result.findings[0].clis, ["codex"]);
+	assert.deepEqual(result.findings[0].ambiguousClis, ["codex"]);
+	assert.deepEqual(
+		result.findings[0].copies?.map(({ clis }) => clis),
+		[["codex"], ["codex"]],
+	);
 	assert.equal(result.findings[0].evidence.length, 2);
 });
 
@@ -57,9 +63,80 @@ test("skill symlink aliases collapse but separate copies remain visible", () => 
 	assert.equal(result.skills.filter(({ name }) => name === "copied").length, 3);
 	assert.ok(result.skills.every((entry) => !("realPath" in entry)));
 	assert.deepEqual(
-		result.findings.map(({ name }) => name),
-		["copied"],
+		result.findings.map(({ name, clis, ambiguousClis }) => ({
+			name,
+			clis,
+			ambiguousClis,
+		})),
+		[
+			{
+				name: "copied",
+				clis: ["codex", "vscode"],
+				ambiguousClis: ["vscode"],
+			},
+		],
 	);
+	assert.deepEqual(
+		result.findings[0].copies?.map(({ clis }) => clis),
+		[["codex", "vscode"], ["vscode"]],
+	);
+});
+
+test("different deterministic winners remain visible across CLIs", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".qwen/skills/review/SKILL.md": skill("review", "Qwen workflow"),
+		".kimi-code/skills/review/SKILL.md": skill("review", "Kimi workflow"),
+	});
+	const result = inspectSkills({
+		cwd,
+		homeDir: makeTree({}),
+		clis: loadClis().filter((cli) =>
+			["qwen-code", "kimi-code"].includes(cli.id),
+		),
+	});
+
+	assert.equal(result.skills.length, 2);
+	assert.equal(result.findings.length, 1);
+	assert.deepEqual(result.findings[0].clis, ["kimi-code", "qwen-code"]);
+	assert.deepEqual(result.findings[0].ambiguousClis, []);
+	assert.match(result.findings[0].message, /different manifests/);
+	assert.match(result.findings[0].suggestedFix, /Keep .* synchronized/);
+});
+
+test("collision copy maps preserve aliases and their consumers", () => {
+	const cwd = makeTree({
+		".agents/skills/review/SKILL.md": skill("review", "project workflow"),
+	});
+	const homeDir = makeTree({
+		".agents/skills/review/SKILL.md": skill("review", "user workflow"),
+		".claude/skills/.keep": "",
+	});
+	symlinkSync(
+		join(homeDir, ".agents", "skills", "review"),
+		join(homeDir, ".claude", "skills", "review"),
+		"dir",
+	);
+	const result = inspectSkills({
+		cwd,
+		homeDir,
+		clis: loadClis().filter((cli) => ["codex", "vscode"].includes(cli.id)),
+	});
+
+	assert.equal(result.findings.length, 1);
+	assert.deepEqual(result.findings[0].copies, [
+		{
+			paths: [join(cwd, ".agents", "skills", "review", "SKILL.md")],
+			clis: ["codex", "vscode"],
+		},
+		{
+			paths: [
+				join(homeDir, ".agents", "skills", "review", "SKILL.md"),
+				join(homeDir, ".claude", "skills", "review", "SKILL.md"),
+			],
+			clis: ["codex", "vscode"],
+		},
+	]);
 });
 
 test("invalid skill metadata identifies the exact manifest", () => {
