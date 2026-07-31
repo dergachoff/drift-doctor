@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 import test from "node:test";
 import { inspectSkillUpdates } from "../lib/checks/skill-updates.js";
 import { addLiveChecks, formatPretty, runReport } from "../lib/report.js";
@@ -36,6 +37,12 @@ test("live skill check compares global trees and project contents", async () => 
 					sourceType: "github",
 					skillPath: "skills/project-update/SKILL.md",
 					computedHash: oneFileHash("old content"),
+				},
+				"project-update-2": {
+					source: "owner/repo",
+					sourceType: "github",
+					skillPath: "skills/project-update-2/SKILL.md",
+					computedHash: oneFileHash("older content"),
 				},
 				"project-root": {
 					source: "owner/repo",
@@ -118,6 +125,13 @@ test("live skill check compares global trees and project contents", async () => 
 				size: changed.length,
 			},
 			{
+				path: "skills/project-update-2/SKILL.md",
+				type: "blob",
+				mode: "100644",
+				sha: "7".repeat(40),
+				size: changed.length,
+			},
+			{
 				path: "SKILL.md",
 				type: "blob",
 				mode: "100644",
@@ -141,6 +155,8 @@ test("live skill check compares global trees and project contents", async () => 
 			return new Response(current);
 		if (url.endsWith("skills/project-update/SKILL.md"))
 			return new Response(changed);
+		if (url.endsWith("skills/project-update-2/SKILL.md"))
+			return new Response(changed);
 		if (url.endsWith("/SKILL.md")) return new Response(current);
 		throw new Error(`unexpected URL: ${url}`);
 	};
@@ -157,9 +173,9 @@ test("live skill check compares global trees and project contents", async () => 
 		},
 		{
 			status: "checked",
-			checked: 6,
+			checked: 7,
 			current: 3,
-			updates: 2,
+			updates: 3,
 			removed: 1,
 			unknown: 0,
 		},
@@ -172,8 +188,51 @@ test("live skill check compares global trees and project contents", async () => 
 				name: "project-update",
 				scope: "project",
 			},
+			{
+				kind: "update-available",
+				name: "project-update-2",
+				scope: "project",
+			},
 			{ kind: "update-available", name: "global-update", scope: "user" },
 			{ kind: "removed-upstream", name: "global-removed", scope: "user" },
+		],
+	);
+	assert.deepEqual(
+		result.report.actions.map(
+			({ scope, state, skills, sources, reasons, evidence }) => ({
+				scope,
+				state,
+				skills,
+				sources,
+				reasons,
+				evidence,
+			}),
+		),
+		[
+			{
+				scope: "project",
+				state: "update-available",
+				skills: ["project-update", "project-update-2"],
+				sources: ["owner/repo"],
+				reasons: ["upstream content differs from the lock"],
+				evidence: [{ path: join(cwd, "skills-lock.json") }],
+			},
+			{
+				scope: "user",
+				state: "update-available",
+				skills: ["global-update"],
+				sources: ["owner/repo"],
+				reasons: ["upstream tree identity differs from the lock"],
+				evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
+			},
+			{
+				scope: "user",
+				state: "removed-upstream",
+				skills: ["global-removed"],
+				sources: ["owner/repo"],
+				reasons: ["the recorded skill path is absent upstream"],
+				evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
+			},
 		],
 	);
 });
@@ -212,6 +271,17 @@ test("live skill check rejects malformed lock values before fetching", async () 
 	assert.equal(result.report.status, "unavailable");
 	assert.equal(result.report.unknown, 2);
 	assert.equal(result.findings.length, 0);
+	assert.deepEqual(result.report.actions[0], {
+		scope: "user",
+		state: "unknown",
+		skills: ["bad-hash", "bad-path"],
+		sources: ["owner/repo"],
+		reasons: [
+			"no safe skill path is recorded",
+			"the lock entry cannot be checked safely",
+		],
+		evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
+	});
 });
 
 test("live skill check bounds concurrent blob requests", async () => {
@@ -314,6 +384,36 @@ test("live skill check keeps unsupported and unavailable sources unknown", async
 	);
 });
 
+test("live skill check does not expose fetch errors", async () => {
+	const homeDir = makeTree({
+		".agents/.skill-lock.json": JSON.stringify({
+			version: 3,
+			skills: {
+				review: {
+					source: "owner/repo",
+					sourceType: "github",
+					skillPath: "skills/review/SKILL.md",
+					skillFolderHash: "a".repeat(40),
+				},
+			},
+		}),
+	});
+	const result = await inspectSkillUpdates({
+		cwd: makeTree({}),
+		homeDir,
+		env: {},
+		fetchFn: async () => {
+			throw new Error("provider detail\x1b[31m");
+		},
+	});
+
+	assert.equal(result.report.skills[0]?.reason, "the GitHub request failed");
+	assert.equal(
+		result.report.actions[0]?.reasons[0],
+		"the GitHub request failed",
+	);
+});
+
 test("live skill results join the report with classified findings", async () => {
 	const homeDir = makeTree({
 		".agents/.skill-lock.json": JSON.stringify({
@@ -362,5 +462,9 @@ test("live skill results join the report with classified findings", async () => 
 		[update?.severity, update?.confidence],
 		["warning", "confirmed"],
 	);
-	assert.match(formatPretty(report), /live skill freshness/);
+	const pretty = formatPretty(report);
+	assert.match(pretty, /live skill maintenance/);
+	assert.match(pretty, /user · update available · "review"/);
+	assert.match(pretty, /upstream tree identity differs from the lock/);
+	assert.doesNotMatch(pretty, /User skill "review" has changed/);
 });

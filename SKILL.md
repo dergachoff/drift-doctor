@@ -41,6 +41,15 @@ npx -y drift-doctor --target <current-cli-id> --since <prior-report-path>
 
 Remove the temporary report after verification. Do not commit it.
 
+For stale-skill questions, opt into public GitHub checks explicitly:
+
+```
+npx -y drift-doctor --live
+```
+
+This stays read-only and unauthenticated. Review grouped maintenance actions;
+do not update or remove skills automatically.
+
 ## Acting on the report
 
 - `loadPaths[]` — what each CLI would load per scope (`loads` +
@@ -48,6 +57,9 @@ Remove the temporary report after verification. Do not commit it.
   my agent read".
 - `skills[]` — discovered skill manifests from the checked roots. Same-name copies
   appear as advisory `skills` findings; do not guess which copy is newer.
+- `skillUpdates.actions[]` — with `--live`, changed, removed, and unknown
+  skills grouped by project/user scope. Act once per group, review upstream
+  changes first, and leave unknown/private sources untouched.
 - `findings[]` — each has `check`, `kind`, `severity`, `confidence`,
   `evidence`, `message`, and `suggestedFix`, plus check-specific context
   (`path`, `cli`, `server`, `event`, `hops`, `definitions`, `source`,
