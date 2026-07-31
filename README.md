@@ -69,8 +69,8 @@ npx drift-doctor --live
 Live checks use unauthenticated requests to public GitHub repositories only.
 They do not read tokens or invoke an updater. Private and non-GitHub sources
 remain `unknown`; each skill is capped at 200 files and 5 MiB. Actionable
-results are grouped by project/user scope and state so one maintenance pass
-does not repeat the same instruction for every skill.
+results compose local lock/disk state with upstream state, then group by scope
+so one maintenance pass does not repeat or contradict itself for every skill.
 
 Exit codes: `0` = no confirmed errors, `1` = confirmed errors, `2` =
 tool error. Advisory warnings are reported without failing CI.
@@ -127,7 +127,8 @@ JSON is the primary interface, built for agents to parse:
     "updates": 1, "removed": 0, "unknown": 0,
     "skills": [],
     "actions": [
-      { "scope": "user", "state": "update-available",
+      { "scope": "user", "localState": "present",
+        "state": "update-available",
         "skills": ["review"], "sources": ["owner/repo"],
         "reasons": ["upstream tree identity differs from the lock"],
         "evidence": [{ "path": "~/.agents/.skill-lock.json" }] }

@@ -52,6 +52,9 @@ test("live skill check compares global trees and project contents", async () => 
 				},
 			},
 		}),
+		".agents/skills/project-update/SKILL.md": "old content",
+		".agents/skills/project-update-2/SKILL.md": "older content",
+		".agents/skills/project-root/SKILL.md": current,
 	});
 	const homeDir = makeTree({
 		".agents/.skill-lock.json": JSON.stringify({
@@ -80,6 +83,9 @@ test("live skill check compares global trees and project contents", async () => 
 				},
 			},
 		}),
+		".agents/skills/global-current/SKILL.md": current,
+		".agents/skills/global-update/SKILL.md": current,
+		".agents/skills/global-removed/SKILL.md": current,
 	});
 	const tree = {
 		sha: "f".repeat(40),
@@ -198,10 +204,23 @@ test("live skill check compares global trees and project contents", async () => 
 		],
 	);
 	assert.deepEqual(
+		result.report.skills.map(({ name, localState }) => ({ name, localState })),
+		[
+			{ name: "project-current", localState: "missing" },
+			{ name: "project-root", localState: "matches-lock" },
+			{ name: "project-update", localState: "matches-lock" },
+			{ name: "project-update-2", localState: "matches-lock" },
+			{ name: "global-current", localState: "present" },
+			{ name: "global-removed", localState: "present" },
+			{ name: "global-update", localState: "present" },
+		],
+	);
+	assert.deepEqual(
 		result.report.actions.map(
-			({ scope, state, skills, sources, reasons, evidence }) => ({
+			({ scope, state, localState, skills, sources, reasons, evidence }) => ({
 				scope,
 				state,
+				localState,
 				skills,
 				sources,
 				reasons,
@@ -211,7 +230,17 @@ test("live skill check compares global trees and project contents", async () => 
 		[
 			{
 				scope: "project",
+				state: "current",
+				localState: "missing",
+				skills: ["project-current"],
+				sources: ["owner/repo"],
+				reasons: ["upstream content matches the lock"],
+				evidence: [{ path: join(cwd, "skills-lock.json") }],
+			},
+			{
+				scope: "project",
 				state: "update-available",
+				localState: "matches-lock",
 				skills: ["project-update", "project-update-2"],
 				sources: ["owner/repo"],
 				reasons: ["upstream content differs from the lock"],
@@ -219,18 +248,20 @@ test("live skill check compares global trees and project contents", async () => 
 			},
 			{
 				scope: "user",
-				state: "update-available",
-				skills: ["global-update"],
+				state: "removed-upstream",
+				localState: "present",
+				skills: ["global-removed"],
 				sources: ["owner/repo"],
-				reasons: ["upstream tree identity differs from the lock"],
+				reasons: ["the recorded skill path is absent upstream"],
 				evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
 			},
 			{
 				scope: "user",
-				state: "removed-upstream",
-				skills: ["global-removed"],
+				state: "update-available",
+				localState: "present",
+				skills: ["global-update"],
 				sources: ["owner/repo"],
-				reasons: ["the recorded skill path is absent upstream"],
+				reasons: ["upstream tree identity differs from the lock"],
 				evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
 			},
 		],
@@ -271,17 +302,26 @@ test("live skill check rejects malformed lock values before fetching", async () 
 	assert.equal(result.report.status, "unavailable");
 	assert.equal(result.report.unknown, 2);
 	assert.equal(result.findings.length, 0);
-	assert.deepEqual(result.report.actions[0], {
-		scope: "user",
-		state: "unknown",
-		skills: ["bad-hash", "bad-path"],
-		sources: ["owner/repo"],
-		reasons: [
-			"no safe skill path is recorded",
-			"the lock entry cannot be checked safely",
-		],
-		evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
-	});
+	assert.deepEqual(result.report.actions, [
+		{
+			scope: "user",
+			state: "unknown",
+			localState: "invalid",
+			skills: ["bad-hash"],
+			sources: ["owner/repo"],
+			reasons: ["the lock entry cannot be checked safely"],
+			evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
+		},
+		{
+			scope: "user",
+			state: "unknown",
+			localState: "missing",
+			skills: ["bad-path"],
+			sources: ["owner/repo"],
+			reasons: ["no safe skill path is recorded"],
+			evidence: [{ path: join(homeDir, ".agents", ".skill-lock.json") }],
+		},
+	]);
 });
 
 test("live skill check bounds concurrent blob requests", async () => {
@@ -464,7 +504,8 @@ test("live skill results join the report with classified findings", async () => 
 	);
 	const pretty = formatPretty(report);
 	assert.match(pretty, /live skill maintenance/);
-	assert.match(pretty, /user · update available · "review"/);
+	assert.match(pretty, /user · missing locally · update available · "review"/);
 	assert.match(pretty, /upstream tree identity differs from the lock/);
 	assert.doesNotMatch(pretty, /User skill "review" has changed/);
+	assert.doesNotMatch(pretty, /recorded in .* but missing/);
 });
