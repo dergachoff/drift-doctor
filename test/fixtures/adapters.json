@@ -193,6 +193,19 @@
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": [],
 			"unknownSurfaces": ["mcp-plugins", "hooks-plugins", "skills-managed"]
+		},
+		{
+			"id": "letta-code",
+			"command": "letta",
+			"versionOutput": "0.29.12 (Letta Code)",
+			"checkedSurfaces": ["skills-local"],
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": [
+				"rules-project-docs",
+				"hooks-settings",
+				"mcp-agent-settings",
+				"skills-agent-memory-provenance"
+			]
 		}
 	]
 }

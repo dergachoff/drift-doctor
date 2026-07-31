@@ -1073,6 +1073,70 @@ test("ZCode desktop target reports checked native wiring and managed boundaries"
 	);
 });
 
+test("Letta Code checks fixed skills without claiming dynamic agent state", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "project rules",
+		".letta/settings.json": JSON.stringify({
+			hooks: {
+				disabled: false,
+				PreToolUse: [
+					{ matcher: "Bash", hooks: [{ type: "command", command: "node" }] },
+				],
+			},
+		}),
+		".agents/skills/review/SKILL.md":
+			"---\nname: canonical-review\ndescription: Canonical project skill.\n---\n",
+		".skills/review/SKILL.md":
+			"---\nname: legacy-review\ndescription: Legacy project skill.\n---\n",
+	});
+	const homeDir = makeTree({
+		".letta/settings.json": JSON.stringify({
+			agents: [{ agentId: "agent-1", mcpServers: [{ name: "docs" }] }],
+			hooks: { SessionStart: [] },
+		}),
+		".letta/skills/review/SKILL.md":
+			"---\nname: global-review\ndescription: Global skill.\n---\n",
+		".letta/agents/agent-1/memory/.git/HEAD": "ref: refs/heads/main",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ letta: "", node: "" }),
+		runVersion: () => "0.29.12 (Letta Code)",
+		env: {},
+		targetId: "letta-code",
+	});
+	const target = report.coverage.clis.find(({ id }) => id === "letta-code");
+
+	assert.deepEqual(target?.checkedSurfaces, ["skills-local"]);
+	assert.deepEqual(target?.unknownSurfaces, [
+		"rules-project-docs",
+		"hooks-settings",
+		"mcp-agent-settings",
+		"skills-agent-memory-provenance",
+	]);
+	assert.deepEqual(report.findings, []);
+	assert.equal(report.bootstrap?.status, "unknown");
+	assert.deepEqual(
+		report.skills
+			.filter((skill) => skill.cli === "letta-code")
+			.map(({ name, path }) => ({ name, path })),
+		[{ name: "review", path: join(cwd, ".agents/skills/review/SKILL.md") }],
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			({ name, scope, state }) =>
+				name === "skills" && scope === "project" && state === "discovered",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.steps.some(
+			({ action, instruction }) =>
+				action === "inspect" && instruction.includes("git-backed MemFS"),
+		),
+	);
+});
+
 test("switch comparison names effective rule and skill differences", () => {
 	const manifest = "---\nname: review\ndescription: Review changes.\n---\n";
 	const cwd = makeTree({

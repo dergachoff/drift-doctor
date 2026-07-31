@@ -97,6 +97,19 @@ test("Windows desktop metadata detects ZCode without launching it", () => {
 	assert.match(args.at(-1) ?? "", /CurrentVersion\\Uninstall/);
 });
 
+test("Letta Code CLI coverage is platform-neutral on Windows", () => {
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "letta-code"),
+		pathEnv: makeTree({ letta: "" }),
+		homeDir: makeTree({}),
+		platform: "win32",
+		runVersion: () => "0.29.12 (Letta Code)",
+	});
+
+	assert.equal(coverage.clis[0].status, "checked");
+	assert.deepEqual(coverage.clis[0].checkedSurfaces, ["skills-local"]);
+});
+
 test("an unreadable desktop version still detects the installed app", () => {
 	const homeDir = makeTree({
 		"Applications/ZCode.app/Contents/Info.plist": "",

@@ -3453,5 +3453,77 @@
 				"reason": "ZCode project imports, plugin skills, enable state, and external-import source links are managed dynamically and are not pinned by the public filesystem contract."
 			}
 		]
+	},
+	{
+		"id": "letta-code",
+		"name": "Letta Code",
+		"verified": "2026-07-31",
+		"sources": [
+			"https://www.npmjs.com/package/@letta-ai/letta-code/v/0.29.12",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/package.json",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/index.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/skills.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/client-skills.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/hooks/loader.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/hooks/types.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/settings-manager.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/utils/local-backend-paths.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/prompts/project.mdx"
+		],
+		"detect": {
+			"commands": ["letta"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.29.12",
+			"statePaths": ["~/.letta"]
+		},
+		"rules": [],
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"nameSource": "directory",
+			"locations": [
+				{ "scope": "project", "path": ".agents/skills" },
+				{ "scope": "project", "path": ".skills" },
+				{ "scope": "user", "path": "~/.letta/skills" }
+			],
+			"notes": "Canonical project, legacy project, then global roots are checked in effective precedence order. Nested skill IDs, frontmatter id overrides, bundled skills, selected source flags, and agent MemFS skills remain unknown."
+		},
+		"unknownConfigs": [
+			{
+				"surface": "rules-project-docs",
+				"locations": [
+					{ "scope": "project", "path": "AGENTS.md", "root": "cwd" },
+					{ "scope": "project", "path": "CLAUDE.md", "root": "cwd" },
+					{ "scope": "project", "path": "README.md", "root": "cwd" }
+				],
+				"reason": "Letta Code's project memory prompt tells the agent to read AGENTS.md, CLAUDE.md, or README early, but the exact 0.29.12 runtime does not deterministically load those files as a rules surface. Confirm the active agent actually read the intended project instructions."
+			},
+			{
+				"surface": "hooks-settings",
+				"locations": [
+					{
+						"scope": "project",
+						"path": ".letta/settings.local.json",
+						"root": "cwd"
+					},
+					{ "scope": "project", "path": ".letta/settings.json", "root": "cwd" },
+					{ "scope": "user", "path": "~/.letta/settings.json" }
+				],
+				"reason": "Letta Code loads event-matcher hooks from project-local, project, and user settings, but hooks.disabled is a cross-file switch with user-level override semantics. Drift-doctor does not yet resolve that active state or runtime-attest command and prompt handlers."
+			},
+			{
+				"surface": "mcp-agent-settings",
+				"locations": [{ "scope": "user", "path": "~/.letta/settings.json" }],
+				"reason": "Letta Code stores MCP servers inside per-agent entries in ~/.letta/settings.json. Drift-doctor does not yet select the active agent or flatten its differently shaped mcpServers list, so inspect the active agent's server names without exposing secret values."
+			},
+			{
+				"surface": "skills-agent-memory-provenance",
+				"locations": [
+					{ "scope": "user", "path": "~/.letta/agents" },
+					{ "scope": "user", "path": "~/.letta/lc-local-backend/memfs" }
+				],
+				"reason": "Letta Code can load agent skills from git-backed MemFS under dynamic agent IDs, and LETTA_LOCAL_BACKEND_DIR can relocate local agents. Drift-doctor checks fixed project/global roots but does not yet select an agent, read memory contents, or attest MemFS repository origin and sync state."
+			}
+		]
 	}
 ]
