@@ -105,6 +105,79 @@ test("JSONC comments cannot join otherwise invalid tokens", () => {
 	assert.match(findings[0].message, /JSONC/);
 });
 
+test("nested MCP maps honor same-scope fallback and enabled keys", () => {
+	/** @type {import("../../lib/data/clis.js").CliEntry} */
+	const cli = {
+		id: "nested-test",
+		name: "Nested test",
+		verified: "2026-07-31",
+		sources: ["https://example.com"],
+		detect: {
+			commands: ["nested-test"],
+			versionArgs: ["--version"],
+			verifiedVersion: "1",
+		},
+		rules: [],
+		mcp: [
+			{
+				scope: "project",
+				path: ".zcode/config.json",
+				serversPath: ["mcp", "servers"],
+				commandStyle: "string-args",
+				enabledKey: "enable",
+			},
+			{
+				scope: "project",
+				path: ".agents/mcp.json",
+				serversKey: "mcpServers",
+				commandStyle: "string-args",
+				fallback: true,
+			},
+		],
+	};
+	const pathEnv = makeTree({ node: "" });
+	const native = makeTree({
+		".zcode/config.json": JSON.stringify({
+			mcp: {
+				servers: {
+					native: { command: "node" },
+					disabled: { command: "missing", enable: false },
+				},
+			},
+		}),
+		".agents/mcp.json": JSON.stringify({
+			mcpServers: { fallback: { command: "missing" } },
+		}),
+	});
+	const fallback = makeTree({
+		".zcode/config.json": JSON.stringify({ mcp: { servers: {} } }),
+		".agents/mcp.json": JSON.stringify({
+			mcpServers: { fallback: { command: "node" } },
+		}),
+	});
+
+	const nativeReport = inspectMcp({
+		cwd: native,
+		homeDir: EMPTY_HOME,
+		clis: [cli],
+		pathEnv,
+	});
+	assert.deepEqual(
+		nativeReport.servers.map(({ name }) => name),
+		["native"],
+	);
+	assert.deepEqual(nativeReport.findings, []);
+	assert.deepEqual(
+		inspectMcp({
+			cwd: fallback,
+			homeDir: EMPTY_HOME,
+			clis: [cli],
+			pathEnv,
+		}).servers.map(({ name }) => name),
+		["fallback"],
+	);
+});
+
 test("Goose checks stdio and remote extensions in serde YAML", () => {
 	const homeDir = makeTree({
 		".config/goose/config.yaml": `GOOSE_PROVIDER: test

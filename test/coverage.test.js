@@ -10,6 +10,7 @@ import { makeLinks, makeTree } from "./helpers.js";
  * @typedef {object} AdapterFixture
  * @property {string} id
  * @property {string} command
+ * @property {string} [statePath]
  * @property {string} versionOutput
  * @property {string[]} checkedSurfaces
  * @property {string[]} unsupportedSurfaces
@@ -35,9 +36,18 @@ test("every adapter passes the detection and surface conformance matrix", () => 
 	const pathEnv = makeTree(
 		Object.fromEntries(matrix.adapters.map(({ command }) => [command, ""])),
 	);
+	const homeDir = makeTree(
+		Object.fromEntries(
+			matrix.adapters.flatMap(({ statePath }) =>
+				statePath ? [[statePath, ""]] : [],
+			),
+		),
+	);
 	const coverage = resolveCoverage({
 		clis,
 		pathEnv,
+		homeDir,
+		platform: "darwin",
 		runVersion: (path) => byCommand.get(basename(path))?.versionOutput ?? null,
 	});
 
@@ -63,6 +73,47 @@ test("every adapter passes the detection and surface conformance matrix", () => 
 			expected.id,
 		);
 	}
+});
+
+test("Windows desktop metadata detects ZCode without launching it", () => {
+	const pathEnv = makeTree({ "powershell.exe": "" });
+	const zcode = loadClis().filter((cli) => cli.id === "zcode");
+	/** @type {string[]} */
+	let args = [];
+	const coverage = resolveCoverage({
+		clis: zcode,
+		pathEnv,
+		homeDir: makeTree({}),
+		platform: "win32",
+		runVersion: (_path, versionArgs) => {
+			args = versionArgs;
+			return "3.5.3";
+		},
+	});
+
+	assert.equal(coverage.clis[0].status, "checked");
+	assert.equal(coverage.clis[0].command, null);
+	assert.equal(coverage.clis[0].path, null);
+	assert.match(args.at(-1) ?? "", /CurrentVersion\\Uninstall/);
+});
+
+test("an unreadable desktop version still detects the installed app", () => {
+	const homeDir = makeTree({
+		"Applications/ZCode.app/Contents/Info.plist": "",
+	});
+	const coverage = resolveCoverage({
+		clis: loadClis().filter((cli) => cli.id === "zcode"),
+		pathEnv: "",
+		homeDir,
+		platform: "darwin",
+		runVersion: () => {
+			assert.fail("metadata reader should not run when it is unavailable");
+		},
+	});
+
+	assert.equal(coverage.clis[0].status, "unknown-version");
+	assert.equal(coverage.clis[0].version, null);
+	assert.equal(coverage.clis[0].path, `${homeDir}/Applications/ZCode.app`);
 });
 
 test("an installed version outside the verified version is not checked", () => {

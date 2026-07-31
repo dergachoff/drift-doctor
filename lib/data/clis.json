@@ -3299,5 +3299,159 @@
 				"reason": "Aider's read setting accepts arbitrary paths and can also come from AIDER_READ or --read. Drift-doctor confirms which default config files declare read, but does not yet resolve the winning list or verify every referenced file."
 			}
 		]
+	},
+	{
+		"id": "zcode",
+		"name": "ZCode",
+		"verified": "2026-07-31",
+		"sources": [
+			"https://zcode.z.ai/en/docs/install",
+			"https://zcode.z.ai/en/docs/agents",
+			"https://zcode.z.ai/en/docs/skill",
+			"https://zcode.z.ai/cn/docs/mcp-services",
+			"https://zcode.z.ai/en/docs/hooks",
+			"https://zcode.z.ai/en/docs/commands",
+			"https://zcode.z.ai/en/docs/subagents",
+			"https://cdn-zcode.z.ai/zcode/electron/releases/3.5.3/macos-arm64/ZCode-3.5.3-mac-arm64.dmg",
+			"https://cdn-zcode.z.ai/zcode/electron/releases/3.5.3/windows-x64/ZCode-3.5.3-win-x64.exe"
+		],
+		"detect": {
+			"commands": [],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "3.5.3",
+			"statePaths": ["~/.zcode"],
+			"metadata": [
+				{
+					"platforms": ["darwin"],
+					"commands": ["plutil"],
+					"statePaths": ["/Applications/ZCode.app", "~/Applications/ZCode.app"],
+					"versionArgs": [
+						"-extract",
+						"CFBundleShortVersionString",
+						"raw",
+						"{path}/Contents/Info.plist"
+					]
+				},
+				{
+					"platforms": ["win32"],
+					"commands": ["powershell.exe", "powershell"],
+					"versionArgs": [
+						"-NoProfile",
+						"-NonInteractive",
+						"-Command",
+						"$app = Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'ZCode' } | Select-Object -First 1; if ($app) { $app.DisplayVersion }"
+					]
+				}
+			]
+		},
+		"ruleSurface": "rules-core",
+		"mcpSurface": "mcp-native",
+		"rules": [
+			{
+				"scope": "user",
+				"filenames": ["AGENTS.md"],
+				"baseDir": "~/.zcode"
+			},
+			{
+				"scope": "project",
+				"filenames": ["AGENTS.md"],
+				"walkUp": { "limit": "git-root", "mode": "cwd" }
+			}
+		],
+		"mcp": [
+			{
+				"scope": "project",
+				"path": ".zcode/config.json",
+				"serversPath": ["mcp", "servers"],
+				"types": ["stdio", "http", "sse"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"enabledKey": "enable"
+			},
+			{
+				"scope": "project",
+				"path": ".agents/mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"enabledKey": "enable",
+				"fallback": true
+			},
+			{
+				"scope": "user",
+				"path": "~/.zcode/cli/config.json",
+				"serversPath": ["mcp", "servers"],
+				"types": ["stdio", "http", "sse"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"enabledKey": "enable"
+			},
+			{
+				"scope": "user",
+				"path": "~/.agents/mcp.json",
+				"serversKey": "mcpServers",
+				"types": ["stdio", "http", "sse"],
+				"typeOptional": true,
+				"remoteKeys": ["url"],
+				"commandStyle": "string-args",
+				"enabledKey": "enable",
+				"fallback": true
+			}
+		],
+		"hooks": {
+			"shape": "event-matchers",
+			"events": [
+				"SessionStart",
+				"UserPromptSubmit",
+				"PreToolUse",
+				"PermissionRequest",
+				"PostToolUse",
+				"PostToolUseFailure",
+				"Stop"
+			],
+			"commandTypes": ["command", "process"],
+			"docsUrl": "https://zcode.z.ai/en/docs/hooks",
+			"locations": [
+				{
+					"scope": "user",
+					"path": "~/.zcode/cli/config.json",
+					"hooksPath": ["hooks", "events"],
+					"enabledPath": ["hooks", "enabled"]
+				},
+				{
+					"scope": "project",
+					"path": ".zcode/config.json",
+					"hooksPath": ["hooks", "events"],
+					"enabledPath": ["hooks", "enabled"]
+				}
+			]
+		},
+		"skills": {
+			"surface": "skills-local",
+			"nameSource": "directory",
+			"locations": [{ "scope": "user", "path": "~/.zcode/skills" }],
+			"notes": "The documented user skill root is checked. Project imports, plugin skills, enable state, and external-import source links remain unknown."
+		},
+		"unknownConfigs": [
+			{
+				"surface": "mcp-plugins",
+				"locations": [{ "scope": "user", "path": "~/.zcode" }],
+				"reason": "Enabled ZCode plugins can add MCP servers from managed install paths that the public docs do not pin."
+			},
+			{
+				"surface": "hooks-plugins",
+				"locations": [{ "scope": "user", "path": "~/.zcode" }],
+				"reason": "Enabled ZCode plugins can add hooks from managed install paths that the public docs do not pin."
+			},
+			{
+				"surface": "skills-managed",
+				"locations": [{ "scope": "user", "path": "~/.zcode" }],
+				"reason": "ZCode project imports, plugin skills, enable state, and external-import source links are managed dynamically and are not pinned by the public filesystem contract."
+			}
+		]
 	}
 ]

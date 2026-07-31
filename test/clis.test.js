@@ -74,7 +74,10 @@ test("cli data table is well-formed", () => {
 			`${cli.id}: bad MCP collision policy`,
 		);
 
-		assert.ok(cli.detect.commands.length > 0, `${cli.id}: command required`);
+		assert.ok(
+			cli.detect.commands.length > 0 || (cli.detect.metadata?.length ?? 0) > 0,
+			`${cli.id}: command or metadata probe required`,
+		);
 		if (cli.configHome !== undefined) {
 			assert.ok(cli.configHome.env, `${cli.id}: config home env required`);
 			assert.ok(
@@ -102,6 +105,24 @@ test("cli data table is well-formed", () => {
 		}
 		for (const statePath of cli.detect.statePaths ?? []) {
 			assert.ok(statePath, `${cli.id}: empty state path`);
+		}
+		for (const probe of cli.detect.metadata ?? []) {
+			assertPlatforms(probe, `${cli.id} metadata`);
+			assert.ok(
+				probe.commands.length > 0,
+				`${cli.id}: metadata command required`,
+			);
+			assert.ok(
+				probe.commands.every((command) => /^[a-z0-9.-]+$/.test(command)),
+				`${cli.id}: bad metadata command`,
+			);
+			assert.ok(
+				probe.versionArgs.length > 0,
+				`${cli.id}: metadata version args required`,
+			);
+			for (const statePath of probe.statePaths ?? []) {
+				assert.ok(statePath, `${cli.id}: empty metadata state path`);
+			}
 		}
 		assert.ok(
 			cli.ruleSurface === undefined ||
@@ -178,10 +199,26 @@ test("cli data table is well-formed", () => {
 				loc.root === undefined || loc.root === "git-root",
 				`${label}: bad root`,
 			);
-			assert.ok(loc.serversKey, `${label}: serversKey required`);
+			assert.ok(
+				Boolean(loc.serversKey) !== Boolean(loc.serversPath),
+				`${label}: use exactly one serversKey or serversPath`,
+			);
+			assert.ok(
+				loc.serversPath === undefined ||
+					(loc.serversPath.length > 0 && loc.serversPath.every(Boolean)),
+				`${label}: bad serversPath`,
+			);
+			assert.ok(
+				loc.format !== "yaml" || loc.serversKey,
+				`${label}: YAML requires serversKey`,
+			);
 			assert.ok(
 				loc.bareServers === undefined || typeof loc.bareServers === "boolean",
 				`${label}: bad bareServers`,
+			);
+			assert.ok(
+				loc.fallback === undefined || typeof loc.fallback === "boolean",
+				`${label}: bad fallback`,
 			);
 			assert.ok(
 				loc.remoteKeys === undefined ||
@@ -241,6 +278,10 @@ test("cli data table is well-formed", () => {
 			assert.ok(
 				loc.disabledKey === undefined || Boolean(loc.disabledKey),
 				`${label}: bad disabledKey`,
+			);
+			assert.ok(
+				loc.enabledKey === undefined || Boolean(loc.enabledKey),
+				`${label}: bad enabledKey`,
 			);
 			assert.ok(
 				loc.definitionKey === undefined || Boolean(loc.definitionKey),
@@ -351,11 +392,24 @@ test("cli data table is well-formed", () => {
 					loc.format === undefined || loc.format === "jsonc",
 					`${label}: bad format`,
 				);
+				const hookSources = [loc.hooksKey, loc.hooksPath, loc.bareHooks].filter(
+					Boolean,
+				).length;
 				assert.ok(
 					loc.extensions
-						? !loc.hooksKey && !loc.bareHooks && loc.directory
-						: Boolean(loc.hooksKey) !== Boolean(loc.bareHooks),
-					`${label}: script directories need extensions; JSON locations need exactly one hooksKey or bareHooks`,
+						? hookSources === 0 && loc.directory
+						: hookSources === 1,
+					`${label}: script directories need extensions; JSON locations need exactly one hooksKey, hooksPath, or bareHooks`,
+				);
+				assert.ok(
+					loc.hooksPath === undefined ||
+						(loc.hooksPath.length > 0 && loc.hooksPath.every(Boolean)),
+					`${label}: bad hooksPath`,
+				);
+				assert.ok(
+					loc.enabledPath === undefined ||
+						(loc.enabledPath.length > 0 && loc.enabledPath.every(Boolean)),
+					`${label}: bad enabledPath`,
 				);
 				assert.ok(
 					loc.root === undefined ||
@@ -401,6 +455,12 @@ test("cli data table is well-formed", () => {
 				cli.hooks.defaultCommandType === undefined ||
 					typeof cli.hooks.defaultCommandType === "boolean",
 				`${label}: bad default command type`,
+			);
+			assert.ok(
+				cli.hooks.commandTypes === undefined ||
+					(cli.hooks.commandTypes.length > 0 &&
+						cli.hooks.commandTypes.every(Boolean)),
+				`${label}: bad command types`,
 			);
 		}
 		if (cli.skills !== undefined) {

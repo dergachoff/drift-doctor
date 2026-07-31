@@ -184,6 +184,15 @@
 			"checkedSurfaces": ["rules-user-config"],
 			"unsupportedSurfaces": [],
 			"unknownSurfaces": ["rules-read-targets"]
+		},
+		{
+			"id": "zcode",
+			"command": "plutil",
+			"statePath": "Applications/ZCode.app/Contents/Info.plist",
+			"versionOutput": "3.5.3",
+			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["mcp-plugins", "hooks-plugins", "skills-managed"]
 		}
 	]
 }

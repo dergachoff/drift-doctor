@@ -1011,6 +1011,68 @@ test("Aider target bootstraps peer rules through its read list", () => {
 	);
 });
 
+test("ZCode desktop target reports checked native wiring and managed boundaries", () => {
+	const cwd = makeTree({
+		"AGENTS.md": "project rules",
+		".zcode/config.json": JSON.stringify({
+			mcp: { servers: { project: { command: "node" } } },
+			hooks: {
+				enabled: true,
+				events: {
+					PreToolUse: [{ hooks: [{ type: "process", command: "node" }] }],
+				},
+			},
+		}),
+	});
+	const homeDir = makeTree({
+		"Applications/ZCode.app/Contents/Info.plist": "plist fixture",
+		".zcode/AGENTS.md": "user rules",
+		".zcode/cli/config.json": JSON.stringify({
+			mcp: { servers: { user: { command: "node" } } },
+			hooks: { enabled: true, events: { SessionStart: [] } },
+		}),
+		".zcode/skills/review/SKILL.md":
+			"---\nname: review\ndescription: Review changes.\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ plutil: "", node: "" }),
+		runVersion: () => "3.5.3",
+		env: {},
+		platform: "darwin",
+		targetId: "zcode",
+	});
+	const target = report.coverage.clis.find(({ id }) => id === "zcode");
+
+	assert.deepEqual(target?.checkedSurfaces, [
+		"rules-core",
+		"mcp-native",
+		"hooks",
+		"skills-local",
+	]);
+	assert.deepEqual(target?.unknownSurfaces, [
+		"mcp-plugins",
+		"hooks-plugins",
+		"skills-managed",
+	]);
+	assert.deepEqual(report.findings, []);
+	assert.equal(report.bootstrap?.target.status, "checked");
+	assert.equal(report.bootstrap?.status, "unknown");
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			({ name, scope, state }) =>
+				name === "rules" && scope === "project" && state === "loaded",
+		),
+	);
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			({ name, scope, state }) =>
+				name === "skills" && scope === "user" && state === "discovered",
+		),
+	);
+});
+
 test("switch comparison names effective rule and skill differences", () => {
 	const manifest = "---\nname: review\ndescription: Review changes.\n---\n";
 	const cwd = makeTree({

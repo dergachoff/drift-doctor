@@ -77,6 +77,85 @@ test("hook event handlers must be a list", () => {
 	assert.equal(findings[0].kind, "invalid-entry");
 });
 
+test("nested hook maps honor activation and process handlers", () => {
+	/** @type {import("../../lib/data/clis.js").CliEntry} */
+	const cli = {
+		id: "nested-test",
+		name: "Nested test",
+		verified: "2026-07-31",
+		sources: ["https://example.com"],
+		detect: {
+			commands: ["nested-test"],
+			versionArgs: ["--version"],
+			verifiedVersion: "1",
+		},
+		rules: [],
+		hooks: {
+			shape: "event-matchers",
+			events: ["PreToolUse"],
+			commandTypes: ["process"],
+			locations: [
+				{
+					scope: "project",
+					path: ".zcode/config.json",
+					hooksPath: ["hooks", "events"],
+					enabledPath: ["hooks", "enabled"],
+				},
+			],
+		},
+	};
+	const cwd = makeTree({
+		".zcode/config.json": JSON.stringify({
+			hooks: {
+				enabled: false,
+				events: {
+					PreToolUse: [{ hooks: [{ type: "process", command: "missing" }] }],
+				},
+			},
+		}),
+	});
+
+	assert.deepEqual(
+		inspectHooks({ cwd, homeDir: EMPTY_HOME, clis: [cli], pathEnv: "" }),
+		{ events: [], incompleteClis: [], findings: [] },
+	);
+	writeFileSync(
+		join(cwd, ".zcode", "config.json"),
+		JSON.stringify({
+			hooks: {
+				enabled: true,
+				events: {
+					PreToolUse: [
+						{
+							hooks: [
+								{ type: "process", command: "node", args: ["missing.js"] },
+							],
+						},
+					],
+				},
+			},
+		}),
+	);
+	const report = inspectHooks({
+		cwd,
+		homeDir: EMPTY_HOME,
+		clis: [cli],
+		pathEnv: makeTree({ node: "" }),
+	});
+
+	assert.deepEqual(report.events, [
+		{ cli: "nested-test", event: "PreToolUse" },
+	]);
+	assert.equal(report.findings.length, 1);
+	assert.equal(report.findings[0].kind, "missing-script");
+	assert.deepEqual(report.findings[0].evidence, [
+		{
+			path: join(cwd, ".zcode", "config.json"),
+			pointer: "/hooks/events/PreToolUse/0/hooks/0/command",
+		},
+	]);
+});
+
 test("hook inspection inventories valid events and marks unreadable coverage", () => {
 	const handler = [{ hooks: [{ type: "command", command: "node" }] }];
 	const cwd = makeTree({

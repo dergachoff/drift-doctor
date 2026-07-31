@@ -40,6 +40,7 @@ test("dangling symlink is flagged", () => {
 		"devin-cli",
 		"kimi-code",
 		"command-code",
+		"zcode",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });
