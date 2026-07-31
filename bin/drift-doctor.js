@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { buildChanges } from "../lib/changes.js";
 import {
 	addLiveChecks,
 	formatPretty,
@@ -21,7 +23,7 @@ ${dim("  ( ~ ~")}
   (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
    \`---'
 
-usage: drift-doctor [--target CLI | --compare FROM TO] [--live] [--pretty] [--help] [--version]
+usage: drift-doctor [--target CLI | --compare FROM TO] [--since REPORT] [--live] [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.
@@ -29,6 +31,7 @@ JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed e
 
   --target CLI emit a read-only setup plan for one adapter
   --compare    compare the effective wiring of two adapters
+  --since      identify findings resolved or introduced since a prior JSON report
   --live       check public GitHub skill sources for upstream drift
   --pretty    human-readable output instead of JSON
   --help      show this text
@@ -42,6 +45,7 @@ async function main() {
 	let pretty = false;
 	let live = false;
 	let targetId;
+	let sincePath;
 	/** @type {[string, string] | undefined} */
 	let compareIds;
 	const args = process.argv.slice(2);
@@ -49,7 +53,14 @@ async function main() {
 		const arg = args[index];
 		if (arg === "--pretty") pretty = true;
 		else if (arg === "--live") live = true;
-		else if (arg === "--target") {
+		else if (arg === "--since") {
+			sincePath = args[index + 1];
+			if (!sincePath || sincePath.startsWith("--")) {
+				console.error("--since requires a prior JSON report path");
+				return 2;
+			}
+			index += 1;
+		} else if (arg === "--target") {
 			targetId = args[index + 1];
 			if (!targetId || targetId.startsWith("--")) {
 				console.error("--target requires a CLI adapter id");
@@ -98,6 +109,15 @@ async function main() {
 		compareIds,
 	});
 	if (live) report = await addLiveChecks(report, { homeDir: home });
+	if (sincePath) {
+		let previous;
+		try {
+			previous = JSON.parse(readFileSync(sincePath, "utf8"));
+		} catch {
+			throw new Error(`cannot read prior JSON report: ${sincePath}`);
+		}
+		report = { ...report, changes: buildChanges(report, previous) };
+	}
 	const color = wantColor(process.stdout);
 	process.stdout.write(
 		`${

@@ -50,6 +50,16 @@ enter the report, and hidden values keep an otherwise matching result
 `unknown`. Hook comparison names checked event differences; matching events
 stay `unknown` because handler identity is not compared.
 
+To prove what a fix changed, keep the prior JSON report and rerun:
+
+```
+npx drift-doctor --since before.json
+```
+
+The report identifies resolved, introduced, and unchanged findings by their
+structured check, kind, and evidence paths. It refuses to claim a resolution
+if checked CLI or surface coverage changed between runs.
+
 To opt into a read-only upstream freshness check for locked skills:
 
 ```
@@ -136,9 +146,9 @@ JSON is the primary interface, built for agents to parse:
 }
 ```
 
-`bootstrap`, `comparison`, and `skillUpdates` are optional; `bootstrap` and
-`comparison` are mutually exclusive. A comparison reports each wiring surface
-without exposing rule, skill, or config contents:
+`bootstrap`, `comparison`, `changes`, and `skillUpdates` are optional;
+`bootstrap` and `comparison` are mutually exclusive. A comparison reports each
+wiring surface without exposing rule, skill, or config contents:
 
 ```json
 {
@@ -151,6 +161,24 @@ without exposing rule, skill, or config contents:
         "differences": { "fromOnly": [], "toOnly": ["project:review"],
           "changed": [] } }
     ]
+  }
+}
+```
+
+A `--since` report adds a compact, value-free resolution receipt:
+
+```json
+{
+  "changes": {
+    "status": "improved",
+    "resolved": [
+      { "check": "hooks", "kind": "missing-script",
+        "severity": "error", "confidence": "confirmed",
+        "evidence": [{ "path": "/path/to/settings.json",
+          "pointer": "/hooks/SessionStart" }] }
+    ],
+    "introduced": [],
+    "unchanged": 0
   }
 }
 ```

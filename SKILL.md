@@ -32,6 +32,15 @@ Do not infer the id from the model or map model roles. Use the harness running
 this skill. If its id is absent or ambiguous, report that boundary instead of
 guessing.
 
+Before applying a fix or target plan, store that JSON stdout in a temporary
+file outside the repository. After the change, prove the result with:
+
+```
+npx -y drift-doctor --target <current-cli-id> --since <prior-report-path>
+```
+
+Remove the temporary report after verification. Do not commit it.
+
 ## Acting on the report
 
 - `loadPaths[]` — what each CLI would load per scope (`loads` +
@@ -52,6 +61,9 @@ guessing.
   `verify` rerun.
 - `comparison` — checked differences for `--compare FROM TO`; unknown means the
   static evidence cannot prove equivalence.
+- `changes` — structured `resolved`, `introduced`, and `unchanged` results from
+  `--since`. An `unknown` status means coverage changed, so no resolution was
+  proven; rerun with the same checked harnesses and surfaces.
 - Apply fixes through your own tools, one finding at a time, after
   showing the user the finding and its `suggestedFix`. Do not batch-
   apply silently: several kinds (shadowing, drifted MCP servers) have a

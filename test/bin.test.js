@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync } from "node:fs";
+import { chmodSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -124,11 +124,31 @@ test("--compare adds JSON and pretty switch output", () => {
 	assert.doesNotMatch(pretty.stdout, /symptoms|load paths/);
 });
 
+test("--since identifies a resolved finding", () => {
+	const cwd = makeTree({ "opencode.json": "{ not json" });
+	const before = runBin(cwd);
+	writeFileSync(join(cwd, "before.json"), before.stdout);
+	writeFileSync(join(cwd, "opencode.json"), "{}");
+
+	const result = runBin(cwd, ["--since", "before.json"]);
+	assert.equal(result.status, 0);
+	const report = JSON.parse(result.stdout);
+	assert.equal(report.changes.status, "improved");
+	assert.equal(report.changes.resolved.length, 1);
+	assert.equal(report.changes.resolved[0].kind, "parse-error");
+	assert.deepEqual(report.findings, []);
+
+	const pretty = runBin(cwd, ["--since", "before.json", "--pretty"]);
+	assert.match(pretty.stdout, /changes · improved/);
+	assert.match(pretty.stdout, /resolved mcp:parse-error/);
+});
+
 test("--help and --version exit 0", () => {
 	const cwd = makeTree({});
 	const help = runBin(cwd, ["--help"]);
 	assert.equal(help.status, 0);
 	assert.match(help.stdout, /--live/);
+	assert.match(help.stdout, /--since/);
 	const version = runBin(cwd, ["--version"]);
 	assert.equal(version.status, 0);
 	assert.match(version.stdout, /^\d+\.\d+\.\d+/);
@@ -137,6 +157,14 @@ test("--help and --version exit 0", () => {
 test("unknown argument exits 2", () => {
 	const cwd = makeTree({});
 	assert.equal(runBin(cwd, ["--bogus"]).status, 2);
+});
+
+test("invalid --since input exits 2", () => {
+	const cwd = makeTree({ "before.json": "not json" });
+	assert.equal(runBin(cwd, ["--since"]).status, 2);
+	const malformed = runBin(cwd, ["--since", "before.json"]);
+	assert.equal(malformed.status, 2);
+	assert.match(malformed.stderr, /cannot read prior JSON report/);
 });
 
 test("invalid --target input exits 2", () => {
