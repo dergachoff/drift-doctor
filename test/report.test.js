@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import test from "node:test";
 import { formatPretty, runReport } from "../lib/report.js";
-import { makeTree } from "./helpers.js";
+import { makeLinks, makeTree } from "./helpers.js";
 
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
 const SUPPORTED_PATH = makeTree({ claude: "", opencode: "" });
@@ -454,6 +454,48 @@ test("target bootstrap excludes cross-agent skill collisions the target does not
 	assert.ok(
 		report.bootstrap?.steps.every(
 			(step) => step.action !== "resolve-finding" || step.check !== "skills",
+		),
+	);
+});
+
+test("target bootstrap groups same-name skill collision actions", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		".agents/skills/alpha/SKILL.md":
+			"---\nname: alpha\ndescription: Project alpha.\n---\n",
+		".agents/skills/beta/SKILL.md":
+			"---\nname: beta\ndescription: Project beta.\n---\n",
+	});
+	const homeDir = makeTree({
+		".agents/skills/alpha/SKILL.md":
+			"---\nname: alpha\ndescription: User alpha.\n---\n",
+		".agents/skills/beta/SKILL.md":
+			"---\nname: beta\ndescription: User beta.\n---\n",
+		".claude/skills/.keep": "",
+	});
+	makeLinks(homeDir, {
+		".claude/skills/alpha": join(homeDir, ".agents", "skills", "alpha"),
+		".claude/skills/beta": join(homeDir, ".agents", "skills", "beta"),
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ codex: "", code: "" }),
+		runVersion: (path) => (basename(path) === "codex" ? "0.146.0" : "1.130.0"),
+		env: {},
+		targetId: "codex",
+	});
+	const collisionSteps = report.bootstrap?.steps.filter(
+		(step) => step.action === "resolve-finding" && step.check === "skills",
+	);
+
+	assert.equal(collisionSteps?.length, 1);
+	assert.match(collisionSteps?.[0].instruction ?? "", /2 same-name/);
+	assert.match(collisionSteps?.[0].instruction ?? "", /alpha, beta/);
+	assert.equal(collisionSteps?.[0].evidence?.length, 6);
+	assert.ok(
+		collisionSteps?.[0].evidence?.some(({ path }) =>
+			path.endsWith(join(".claude", "skills", "alpha", "SKILL.md")),
 		),
 	);
 });
