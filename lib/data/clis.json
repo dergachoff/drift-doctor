@@ -2854,6 +2854,7 @@
 			"https://docs.devin.ai/desktop/getting-started",
 			"https://docs.devin.ai/desktop/devin-local",
 			"https://docs.devin.ai/desktop/acp",
+			"https://github.com/agentclientprotocol/registry/blob/main/agent.schema.json",
 			"https://docs.devin.ai/desktop/releases",
 			"https://windsurf-stable.codeiumdata.com/darwin-arm64-dmg/stable/d5152ff5891d78b46644988943b78f408d06b861/Devin-darwin-arm64-3.6.22.dmg"
 		],
@@ -2895,6 +2896,19 @@
 						"-Command",
 						"$app = Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -in @('Devin','Devin Desktop','Windsurf') } | Select-Object -First 1; if ($app) { $app.DisplayVersion }"
 					]
+				}
+			]
+		},
+		"agentRegistry": {
+			"surface": "agents-acp-registry",
+			"locations": [
+				{
+					"scope": "user",
+					"path": "~/.windsurf/acp/registry.json"
+				},
+				{
+					"scope": "user",
+					"path": "~/.windsurf-next/acp/registry.json"
 				}
 			]
 		},
@@ -2972,17 +2986,6 @@
 					}
 				],
 				"reason": "An installed Desktop build does not prove that Devin Local, Cascade, or a third-party agent is enabled and selected; team policy can also gate agent availability."
-			},
-			{
-				"surface": "agents-acp-registry",
-				"locations": [
-					{ "scope": "user", "path": "~/.windsurf/acp/registry.json" },
-					{
-						"scope": "user",
-						"path": "~/.windsurf-next/acp/registry.json"
-					}
-				],
-				"reason": "Devin Desktop launches Codex, Claude Agent, OpenCode, Gemini CLI, Junie, and custom agents through a local ACP registry, but drift-doctor does not yet validate registry entries or their platform launch commands."
 			}
 		],
 		"variants": [

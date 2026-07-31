@@ -346,6 +346,15 @@ test("cli data table is well-formed", () => {
 				assertPlatforms(loc, label);
 			}
 		}
+		if (cli.agentRegistry) {
+			assert.equal(cli.agentRegistry.surface, "agents-acp-registry");
+			assert.ok(cli.agentRegistry.locations.length > 0);
+			for (const location of cli.agentRegistry.locations) {
+				assert.equal(location.scope, "user");
+				assert.ok(location.path);
+				assertPlatforms(location, `${cli.id} agent registry`);
+			}
+		}
 		for (const config of cli.unknownConfigs ?? []) {
 			const label = `${cli.id} unknown ${config.surface}`;
 			assert.ok(config.surface, `${label}: surface required`);

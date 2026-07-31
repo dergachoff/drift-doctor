@@ -22,8 +22,18 @@ test("finding classification separates breakage from inferred drift", () => {
 			message: "definitions differ",
 			suggestedFix: "Align the definitions.",
 		},
+		{
+			check: "agents",
+			kind: "relative-launch",
+			cli: "devin-desktop",
+			path: "/tmp/registry.json",
+			agent: "codex-acp",
+			evidence: [{ path: "/tmp/registry.json" }],
+			message: "relative launcher",
+			suggestedFix: "Verify it.",
+		},
 	];
-	const [broken, drifted] = classifyFindings(findings);
+	const [broken, drifted, relative] = classifyFindings(findings);
 
 	assert.deepEqual(
 		[broken.severity, broken.confidence],
@@ -31,6 +41,10 @@ test("finding classification separates breakage from inferred drift", () => {
 	);
 	assert.deepEqual(
 		[drifted.severity, drifted.confidence],
+		["warning", "inferred"],
+	);
+	assert.deepEqual(
+		[relative.severity, relative.confidence],
 		["warning", "inferred"],
 	);
 });

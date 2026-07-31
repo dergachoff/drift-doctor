@@ -237,6 +237,8 @@ hook directories, nested activation paths, per-location hook shapes,
 OS-specific hook commands, plugin hook roots, and nested or bare hook maps.
 Adapters with the same wiring contract can use `extends` on an earlier entry and
 override only detection, migration, or unsupported surfaces.
+ACP host adapters can declare local registries for required-shape and safe
+launcher diagnostics; agent enablement and selection stay explicit boundaries.
 MCP adapters can declare nested, bare, map, or list definitions in JSON, JSONC,
 or generated-style YAML, plus transport aliases, enable keys, same-scope
 fallbacks, and invocation-path templates. Rule adapters can select non-empty

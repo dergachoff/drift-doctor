@@ -346,6 +346,54 @@ test("Devin Desktop suppresses migration findings when current state exists", ()
 	);
 });
 
+test("Devin Desktop checks local ACP launchers without exposing config values", () => {
+	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
+	const homeDir = makeTree({
+		".windsurf/acp/registry.json": JSON.stringify({
+			version: "1.0.0",
+			agents: [
+				{
+					id: "codex-acp",
+					name: "Codex",
+					version: "1.0.0",
+					description: "Local agent",
+					distribution: {
+						binary: {
+							"darwin-aarch64": {
+								archive: "",
+								cmd: "sentinel-secret-command",
+							},
+						},
+					},
+				},
+			],
+		}),
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ "devin-desktop": "" }),
+		runVersion: () => "1.126.0\nbuild-id\narm64",
+		env: {},
+		platform: "darwin",
+		arch: "arm64",
+		targetId: "devin-desktop",
+	});
+	const finding = report.findings.find(
+		(entry) => entry.check === "agents" && entry.kind === "missing-binary",
+	);
+
+	assert.equal(finding?.severity, "error");
+	assert.ok(!JSON.stringify(report).includes("sentinel-secret-command"));
+	assert.ok(
+		report.bootstrap?.surfaces.some(
+			(surface) =>
+				surface.coverage === "agents-acp-registry" &&
+				surface.state === "declared",
+		),
+	);
+});
+
 test("state-only Devin Desktop coverage gives a migration-first target step", () => {
 	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
 	const homeDir = makeTree({ ".windsurf/argv.json": "{}" });
