@@ -6,6 +6,7 @@
 		"mcp",
 		"hooks",
 		"skills",
+		"memory",
 		"compatibility"
 	],
 	"adapters": [
@@ -198,13 +199,12 @@
 			"id": "letta-code",
 			"command": "letta",
 			"versionOutput": "0.29.12 (Letta Code)",
-			"checkedSurfaces": ["skills-local"],
+			"checkedSurfaces": ["skills-local", "memory-git"],
 			"unsupportedSurfaces": [],
 			"unknownSurfaces": [
 				"rules-project-docs",
 				"hooks-settings",
-				"mcp-agent-settings",
-				"skills-agent-memory-provenance"
+				"mcp-agent-settings"
 			]
 		}
 	]

@@ -107,7 +107,10 @@ test("Letta Code CLI coverage is platform-neutral on Windows", () => {
 	});
 
 	assert.equal(coverage.clis[0].status, "checked");
-	assert.deepEqual(coverage.clis[0].checkedSurfaces, ["skills-local"]);
+	assert.deepEqual(coverage.clis[0].checkedSurfaces, [
+		"skills-local",
+		"memory-git",
+	]);
 });
 
 test("an unreadable desktop version still detects the installed app", () => {

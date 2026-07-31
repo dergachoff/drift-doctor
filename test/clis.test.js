@@ -575,6 +575,36 @@ test("cli data table is well-formed", () => {
 				}
 			}
 		}
+		if (cli.memory !== undefined) {
+			const label = `${cli.id} memory`;
+			assert.equal(cli.memory.surface, "memory-git", `${label}: bad surface`);
+			assert.ok(
+				cli.memory.activeEnv.length > 0,
+				`${label}: active env required`,
+			);
+			assert.ok(
+				cli.memory.activeEnv.every((name) => /^[A-Z][A-Z0-9_]+$/.test(name)),
+				`${label}: bad active env`,
+			);
+			assert.ok(cli.memory.childPath, `${label}: child path required`);
+			assert.ok(cli.memory.roots.length > 0, `${label}: roots required`);
+			for (const root of cli.memory.roots) {
+				assert.ok(
+					root.scope === "project" || root.scope === "user",
+					`${label}: bad scope`,
+				);
+				assert.ok(root.path, `${label}: root path required`);
+				assert.ok(
+					root.backend === "hosted" || root.backend === "local",
+					`${label}: bad backend`,
+				);
+				assert.ok(
+					root.envSuffix === undefined || root.env,
+					`${label}: suffix needs env`,
+				);
+				assertPlatforms(root, label);
+			}
+		}
 		for (const rule of cli.rules) {
 			const label = `${cli.id} ${rule.scope}`;
 			assert.ok(

@@ -1,6 +1,6 @@
 ---
 name: drift-doctor
-description: Diagnose or bootstrap a multi-CLI agent coding setup with drift-doctor. Use when the user asks what an agent loads, wants a new agent to match their workflow, switches harnesses, or suspects stale skills, rules, MCP, or hooks. Runs read-only; target plans tell the invoking agent what to inspect or configure.
+description: Diagnose or bootstrap a multi-CLI agent coding setup with drift-doctor. Use when the user asks what an agent loads, wants a new agent to match their workflow, switches harnesses, or suspects stale skills, rules, MCP, hooks, or memory wiring. Runs read-only; target plans tell the invoking agent what to inspect or configure.
 ---
 
 # drift-doctor
@@ -61,6 +61,10 @@ do not update or remove skills automatically.
   upstream current, changed, removed, or unknown state and grouped by scope.
   Act once per group, review upstream changes first, and leave unknown/private
   sources untouched.
+- `memoryRepositories[]` — metadata-only Git provenance for agent memory:
+  active path, backend, origin/mirror configuration, and required hooks. Never
+  inspect memory files, Git status/history, remote values, or sync state to
+  fill in anything the report leaves unknown.
 - `findings[]` — each has `check`, `kind`, `severity`, `confidence`,
   `evidence`, `message`, and `suggestedFix`, plus check-specific context
   (`path`, `cli`, `server`, `event`, `hops`, `definitions`, `source`,
@@ -93,5 +97,7 @@ do not update or remove skills automatically.
 - Env values in MCP configs are never read; don't work around that.
 - Never copy raw MCP URLs, arguments, environment values, or hook handler
   commands into chat or a new config. Preserve references and secret names.
+- Never read or copy agent memory contents or remote values. Memory provenance
+  is intentionally metadata-only.
 - The tool is static: it cannot tell whether a hook fired recently or
   an MCP server answers. Don't claim otherwise.

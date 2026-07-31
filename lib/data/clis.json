@@ -3468,6 +3468,10 @@
 			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/hooks/types.ts",
 			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/settings-manager.ts",
 			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/utils/local-backend-paths.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/memory-filesystem.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/memory-git.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/memory-git-hooks.ts",
+			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/cli/commands/memory-repository.ts",
 			"https://github.com/letta-ai/letta-code/blob/v0.29.12/src/agent/prompts/project.mdx"
 		],
 		"detect": {
@@ -3487,6 +3491,26 @@
 				{ "scope": "user", "path": "~/.letta/skills" }
 			],
 			"notes": "Canonical project, legacy project, then global roots are checked in effective precedence order. Nested skill IDs, frontmatter id overrides, bundled skills, selected source flags, and agent MemFS skills remain unknown."
+		},
+		"memory": {
+			"surface": "memory-git",
+			"activeEnv": ["LETTA_MEMORY_DIR", "MEMORY_DIR"],
+			"childPath": "memory",
+			"roots": [
+				{
+					"scope": "user",
+					"path": "~/.letta/agents",
+					"backend": "hosted"
+				},
+				{
+					"scope": "user",
+					"path": "~/.letta/lc-local-backend/memfs",
+					"backend": "local",
+					"env": "LETTA_LOCAL_BACKEND_DIR",
+					"envSuffix": "memfs"
+				}
+			],
+			"notes": "Inventory is metadata-only: repository presence, active path, origin/mirror configuration, and required hook files. Memory contents, filenames, remote values, commits, working-tree state, and sync liveness are never read."
 		},
 		"unknownConfigs": [
 			{
@@ -3515,14 +3539,6 @@
 				"surface": "mcp-agent-settings",
 				"locations": [{ "scope": "user", "path": "~/.letta/settings.json" }],
 				"reason": "Letta Code stores MCP servers inside per-agent entries in ~/.letta/settings.json. Drift-doctor does not yet select the active agent or flatten its differently shaped mcpServers list, so inspect the active agent's server names without exposing secret values."
-			},
-			{
-				"surface": "skills-agent-memory-provenance",
-				"locations": [
-					{ "scope": "user", "path": "~/.letta/agents" },
-					{ "scope": "user", "path": "~/.letta/lc-local-backend/memfs" }
-				],
-				"reason": "Letta Code can load agent skills from git-backed MemFS under dynamic agent IDs, and LETTA_LOCAL_BACKEND_DIR can relocate local agents. Drift-doctor checks fixed project/global roots but does not yet select an agent, read memory contents, or attest MemFS repository origin and sync state."
 			}
 		]
 	}

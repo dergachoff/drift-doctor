@@ -33,7 +33,8 @@ npx drift-doctor --target cursor
 ```
 
 The report adds an ordered, target-specific setup plan derived from verified
-local rules, skills, MCP, and hook evidence. It remains read-only and never
+local rules, skills, MCP, hook, and memory-provenance evidence. It remains
+read-only and never
 prints secret values; the invoking agent applies the plan and reruns the same
 command to verify it.
 
@@ -48,7 +49,8 @@ evidence is readable. Supported MCP definitions are compared by name and a
 digest of their launch shape; arguments and environment/header values never
 enter the report, and hidden values keep an otherwise matching result
 `unknown`. Hook comparison names checked event differences; matching events
-stay `unknown` because handler identity is not compared.
+stay `unknown` because handler identity is not compared. Agent memory is never
+content-compared; only its local Git provenance is inventoried.
 
 To prove what a fix changed, keep the prior JSON report and rerun:
 
@@ -100,6 +102,10 @@ tool error. Advisory warnings are reported without failing CI.
 8. **Live skill freshness** — with `--live`, compare supported lock entries to
    their public GitHub source and report current, changed, removed, or unknown
    state without updating anything.
+9. **Memory provenance** — Git repository presence, hosted-origin and optional
+   mirror configuration, active runtime path, and required hook files. Memory
+   contents, filenames, commit history, working-tree state, remote values, and
+   network sync are never read.
 
 ## Output contract
 
@@ -121,6 +127,12 @@ JSON is the primary interface, built for agents to parse:
     { "scope": "project", "path": ".../skills-lock.json",
       "state": "checked", "version": 1, "entries": 4,
       "comparison": "content" }
+  ],
+  "memoryRepositories": [
+    { "cli": "letta-code", "scope": "user", "path": ".../memory",
+      "backend": "hosted", "active": true, "gitBacked": true,
+      "origin": "configured", "mirror": "not-configured",
+      "preCommit": "present", "postCommit": "present" }
   ],
   "skillUpdates": {
     "status": "checked", "checked": 4, "current": 3,

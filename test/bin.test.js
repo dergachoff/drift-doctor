@@ -110,7 +110,9 @@ test("--compare adds JSON and pretty switch output", () => {
 	const report = JSON.parse(result.stdout);
 	assert.equal(report.comparison.from.id, "opencode");
 	assert.equal(report.comparison.to.id, "claude-code");
-	assert.equal(report.comparison.surfaces.length, 4);
+	assert.equal(report.comparison.surfaces.length, 5);
+	assert.equal(report.comparison.surfaces.at(-1).name, "memory");
+	assert.equal(report.comparison.surfaces.at(-1).result, "same");
 
 	const pretty = runBin(cwd, [
 		"--compare",

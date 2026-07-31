@@ -1073,7 +1073,7 @@ test("ZCode desktop target reports checked native wiring and managed boundaries"
 	);
 });
 
-test("Letta Code checks fixed skills without claiming dynamic agent state", () => {
+test("Letta Code checks fixed skills and metadata-only memory provenance", () => {
 	const cwd = makeTree({
 		"AGENTS.md": "project rules",
 		".letta/settings.json": JSON.stringify({
@@ -1097,26 +1097,43 @@ test("Letta Code checks fixed skills without claiming dynamic agent state", () =
 		".letta/skills/review/SKILL.md":
 			"---\nname: global-review\ndescription: Global skill.\n---\n",
 		".letta/agents/agent-1/memory/.git/HEAD": "ref: refs/heads/main",
+		".letta/agents/agent-1/memory/.git/hooks/pre-commit": "",
+		".letta/agents/agent-1/memory/.git/hooks/post-commit": "",
 	});
+	const memoryPath = join(homeDir, ".letta/agents/agent-1/memory");
 	const report = runReport({
 		cwd,
 		homeDir,
-		pathEnv: makeTree({ letta: "", node: "" }),
+		pathEnv: makeTree({ letta: "", node: "", git: "" }),
 		runVersion: () => "0.29.12 (Letta Code)",
-		env: {},
+		env: { MEMORY_DIR: memoryPath },
 		targetId: "letta-code",
+		readMemoryConfigNames: () => ["remote.origin.url"],
 	});
 	const target = report.coverage.clis.find(({ id }) => id === "letta-code");
 
-	assert.deepEqual(target?.checkedSurfaces, ["skills-local"]);
+	assert.deepEqual(target?.checkedSurfaces, ["skills-local", "memory-git"]);
 	assert.deepEqual(target?.unknownSurfaces, [
 		"rules-project-docs",
 		"hooks-settings",
 		"mcp-agent-settings",
-		"skills-agent-memory-provenance",
 	]);
 	assert.deepEqual(report.findings, []);
 	assert.equal(report.bootstrap?.status, "unknown");
+	assert.deepEqual(report.memoryRepositories, [
+		{
+			cli: "letta-code",
+			scope: "user",
+			path: memoryPath,
+			backend: "hosted",
+			active: true,
+			gitBacked: true,
+			origin: "configured",
+			mirror: "not-configured",
+			preCommit: "present",
+			postCommit: "present",
+		},
+	]);
 	assert.deepEqual(
 		report.skills
 			.filter((skill) => skill.cli === "letta-code")
@@ -1130,11 +1147,20 @@ test("Letta Code checks fixed skills without claiming dynamic agent state", () =
 		),
 	);
 	assert.ok(
-		report.bootstrap?.steps.some(
-			({ action, instruction }) =>
-				action === "inspect" && instruction.includes("git-backed MemFS"),
+		report.bootstrap?.surfaces.some(
+			({ name, scope, state }) =>
+				name === "memory" && scope === "user" && state === "discovered",
 		),
 	);
+	assert.ok(
+		report.bootstrap?.guardrails.some((guardrail) =>
+			guardrail.includes("provenance metadata only"),
+		),
+	);
+	const pretty = formatPretty({ ...report, bootstrap: undefined }, { homeDir });
+	assert.match(pretty, /memory provenance/);
+	assert.match(pretty, /letta-code · active · hosted · git-backed/);
+	assert.match(pretty, /origin configured · mirror not-configured/);
 });
 
 test("switch comparison names effective rule and skill differences", () => {

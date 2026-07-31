@@ -55,6 +55,7 @@ function report(findings) {
 		loadPaths: [],
 		skills: [],
 		skillLocks: [],
+		memoryRepositories: [],
 		findings,
 	};
 }
