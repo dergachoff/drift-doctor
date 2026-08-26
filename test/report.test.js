@@ -116,14 +116,14 @@ test("pretty format celebrates a clean run", () => {
 	assert.ok(!out.includes("symptoms"));
 });
 
-test("unverified installed versions are reported but not checked", () => {
+test("older unverified installed versions are reported but not checked", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: SUPPORTED_PATH,
 		runVersion: (path) =>
-			basename(path) === "opencode" ? "1.19.0" : versionOutput(path),
+			basename(path) === "opencode" ? "1.17.0" : versionOutput(path),
 		env: {},
 	});
 
@@ -133,7 +133,7 @@ test("unverified installed versions are reported but not checked", () => {
 	assert.match(formatPretty(report), /1 of 2 detected CLIs checked/);
 });
 
-test("config for an unverified CLI is not diagnosed", () => {
+test("config for a newer release is diagnosed and labeled assumed", () => {
 	const cwd = makeTree({ ".git/HEAD": "" });
 	const codexHome = makeTree({
 		"config.toml": 'project_doc_fallback_filenames = ["CLAUDE.md"',
@@ -143,7 +143,45 @@ test("config for an unverified CLI is not diagnosed", () => {
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: codexPath,
-		runVersion: () => "codex-cli 0.147.0",
+		runVersion: () => "codex-cli 0.149.1",
+		env: { CODEX_HOME: codexHome },
+	});
+
+	const codex = report.coverage.clis.find((cli) => cli.id === "codex");
+	assert.equal(report.coverage.checked, 1);
+	assert.equal(codex?.assumed, true);
+	assert.ok(codex?.checkedSurfaces.length);
+	assert.ok(report.loadPaths.some((entry) => entry.cli === "codex"));
+	const targeted = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: codexPath,
+		runVersion: () => "codex-cli 0.149.1",
+		env: { CODEX_HOME: codexHome },
+		targetId: "codex",
+	});
+	assert.equal(targeted.bootstrap?.target.assumed, true);
+	assert.match(
+		formatPretty(targeted),
+		/checked 0\.149\.1 \(assumed from 0\.146\.0\)/,
+	);
+	assert.match(
+		formatPretty(report),
+		/Codex 0\.149\.1 \(assumed from 0\.146\.0\)/,
+	);
+});
+
+test("config for an older unverified CLI is not diagnosed", () => {
+	const cwd = makeTree({ ".git/HEAD": "" });
+	const codexHome = makeTree({
+		"config.toml": 'project_doc_fallback_filenames = ["CLAUDE.md"',
+	});
+	const codexPath = makeTree({ codex: "" });
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: codexPath,
+		runVersion: () => "codex-cli 0.145.0",
 		env: { CODEX_HOME: codexHome },
 	});
 
@@ -942,14 +980,14 @@ test("target bootstrap reports Crush workflow surfaces", () => {
 	);
 });
 
-test("target bootstrap stays unknown outside verified adapter evidence", () => {
+test("target bootstrap stays unknown on an older unverified release", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const report = runReport({
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: SUPPORTED_PATH,
 		runVersion: (path) =>
-			basename(path) === "opencode" ? "1.19.0" : versionOutput(path),
+			basename(path) === "opencode" ? "1.17.0" : versionOutput(path),
 		env: {},
 		targetId: "opencode",
 	});

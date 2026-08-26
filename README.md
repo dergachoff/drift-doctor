@@ -224,9 +224,11 @@ declarative data. The current adapters are **opencode**, **Claude Code**,
 **Devin CLI**, **Devin Desktop**, **Kimi Code**, **Command Code**, **Aider**,
 and **ZCode**;
 exact surface coverage is listed in every report.
-Every entry carries source URLs and the date it was last verified. Behavior
-that can't be pinned from sources is reported as `unknown`, never guessed —
-wrong load paths reported confidently are worse than no tool.
+Every entry carries source URLs and the date it was last verified. Releases
+newer than the verified version are checked with the newest verified contract
+and labeled `assumed` in the report; older unverified releases are not checked.
+Behavior that can't be pinned from sources is reported as `unknown`, never
+guessed — wrong load paths reported confidently are worse than no tool.
 
 Adding a CLI starts with one sourced data-table entry and one row in
 [`test/fixtures/adapters.json`](test/fixtures/adapters.json). Add a shared schema

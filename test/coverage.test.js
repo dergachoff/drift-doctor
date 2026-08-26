@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import test from "node:test";
 import { resolveCoverage } from "../lib/coverage.js";
-import { loadClis } from "../lib/data/clis.js";
+import { loadClis, newerThan } from "../lib/data/clis.js";
 import { makeLinks, makeTree } from "./helpers.js";
 
 /**
@@ -203,7 +203,34 @@ test("an unreadable desktop version still detects the installed app", () => {
 	assert.equal(coverage.clis[0].path, `${homeDir}/Applications/ZCode.app`);
 });
 
-test("an installed version outside the verified version is not checked", () => {
+test("a newer release than verified is checked and flagged assumed", () => {
+	const pathEnv = makeTree({ codex: "" });
+	const coverage = resolveCoverage({
+		clis: loadClis(),
+		pathEnv,
+		runVersion: () => "codex-cli 0.149.1",
+	});
+	const codex = coverage.clis.find((cli) => cli.id === "codex");
+
+	assert.equal(coverage.checked, 1);
+	assert.equal(codex?.status, "checked");
+	assert.equal(codex?.assumed, true);
+	assert.equal(codex?.verifiedVersion, "0.146.0");
+	assert.ok(codex?.checkedSurfaces.length);
+});
+
+test("newerThan compares numeric segments and ignores suffixes", () => {
+	assert.equal(newerThan("0.149.1", "0.146.0"), true);
+	assert.equal(newerThan("2.1.246", "2.1.220"), true);
+	assert.equal(newerThan("2.4.0", "2026.07.23-e383d2b"), false);
+	assert.equal(newerThan("1.2", "1.2.0"), false);
+	assert.equal(newerThan("1.2.0-rc", "1.2.0-beta"), false);
+	assert.equal(newerThan("1.2.1", "1.2.0-beta"), true);
+	assert.equal(newerThan("2.x", "1.9.0"), false);
+	assert.equal(newerThan("1.5", "1.4.9"), true);
+});
+
+test("an older release than verified is not checked", () => {
 	const pathEnv = makeTree({ "cursor-agent": "" });
 	const coverage = resolveCoverage({
 		clis: loadClis(),

@@ -23,6 +23,7 @@ const coverage = {
 			migrationSurfaces: [],
 			unknownSurfaces: [],
 			status: "checked",
+			assumed: false,
 		},
 	],
 };
