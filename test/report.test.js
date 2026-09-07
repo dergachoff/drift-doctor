@@ -143,7 +143,7 @@ test("config for a newer release is diagnosed and labeled assumed", () => {
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: codexPath,
-		runVersion: () => "codex-cli 0.149.1",
+		runVersion: () => "codex-cli 0.154.0",
 		env: { CODEX_HOME: codexHome },
 	});
 
@@ -156,18 +156,18 @@ test("config for a newer release is diagnosed and labeled assumed", () => {
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: codexPath,
-		runVersion: () => "codex-cli 0.149.1",
+		runVersion: () => "codex-cli 0.154.0",
 		env: { CODEX_HOME: codexHome },
 		targetId: "codex",
 	});
 	assert.equal(targeted.bootstrap?.target.assumed, true);
 	assert.match(
 		formatPretty(targeted),
-		/checked 0\.149\.1 \(assumed from 0\.146\.0\)/,
+		/checked 0\.154\.0 \(assumed from 0\.153\.4\)/,
 	);
 	assert.match(
 		formatPretty(report),
-		/Codex 0\.149\.1 \(assumed from 0\.146\.0\)/,
+		/Codex 0\.154\.0 \(assumed from 0\.153\.4\)/,
 	);
 });
 

@@ -194,7 +194,7 @@ test("unknown event is flagged with the docs URL", () => {
 	const findings = run(cwd);
 	assert.equal(findings.length, 1);
 	assert.equal(findings[0].kind, "unknown-event");
-	assert.match(findings[0].message, /docs\.anthropic\.com/);
+	assert.match(findings[0].message, /code\.claude\.com/);
 });
 
 test("Cursor command hooks resolve user scripts from the config directory", () => {

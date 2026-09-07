@@ -21,7 +21,7 @@
 		{
 			"id": "claude-code",
 			"command": "claude",
-			"versionOutput": "2.1.220 (Claude Code)",
+			"versionOutput": "2.1.263 (Claude Code)",
 			"checkedSurfaces": ["rules", "mcp", "hooks"],
 			"unsupportedSurfaces": [],
 			"unknownSurfaces": ["mcp-dynamic"]
@@ -29,7 +29,7 @@
 		{
 			"id": "codex",
 			"command": "codex",
-			"versionOutput": "codex-cli 0.146.0",
+			"versionOutput": "codex-cli 0.153.4",
 			"checkedSurfaces": ["rules-user-config", "hooks-json", "skills-local"],
 			"unsupportedSurfaces": [],
 			"unknownSurfaces": ["hooks-inline"]
@@ -99,7 +99,7 @@
 		{
 			"id": "cline-cli",
 			"command": "cline",
-			"versionOutput": "3.0.47",
+			"versionOutput": "3.0.61",
 			"checkedSurfaces": ["rules-core", "mcp-native", "hooks", "skills-local"],
 			"unsupportedSurfaces": []
 		},
