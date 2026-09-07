@@ -251,6 +251,35 @@ verified contract at the top level and preserve older exact behavior in
 `variants`.
 See AGENTS.md for the rules.
 
+## Refreshing adapter evidence
+
+Run `npm run releases` to identify release candidates, then compare an adapter's
+cited GitHub files against a chosen release tag or commit without cloning its repo:
+
+```sh
+npm run adapter-diff -- <adapter-id> <target-ref>
+```
+
+The maintainer script resolves refs to commit SHAs, prints `unchanged`, `changed`,
+`missing`, or `fetch failed` for each cited file, and includes Git diffs and pinned
+source links. It requires Git and optionally uses `GITHUB_TOKEN` for API access.
+It writes only temporary diff inputs, removes them afterward, and never edits adapters.
+Missing files, failed requests, and empty watchlists exit 1; successful file
+comparisons exit 0 even when files changed. Other source URLs are listed for manual review.
+
+Sources at moving branches need `--from <previously-verified-tag-or-commit>`;
+the default baseline must resolve as a tag or be a full commit SHA. GitHub source
+URLs with slashes in their ref must percent-encode those slashes. For adapters
+with sources across repositories, run separately with `--repo owner/name` and
+that repository's target ref. Choose the actual CLI release tag in monorepos.
+
+Unchanged watched files are not proof of unchanged behavior. Use the printed
+comparison link to skim release notes and changed paths, following relevant
+callers, shared helpers, and new loaders. Review docs-only sources manually.
+Update `clis.json` and focused adapter fixtures only after reviewing that evidence;
+preserve older contracts in `variants`, run tests/lint/typecheck, then advance
+the verified version/date. This script does not perform those verification steps.
+
 ## Non-goals
 
 - **Sync/generation** of rule files (ruler, rulesync, `@agents-dev/cli`

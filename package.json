@@ -19,7 +19,8 @@
 		"test": "node --test",
 		"lint": "biome ci .",
 		"typecheck": "tsc",
-		"releases": "node scripts/check-releases.js"
+		"releases": "node scripts/check-releases.js",
+		"adapter-diff": "node scripts/adapter-diff.js"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.6",
