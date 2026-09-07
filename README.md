@@ -222,7 +222,7 @@ declarative data. The current adapters are **opencode**, **Claude Code**,
 **Gemini CLI**, **Antigravity CLI**, **Cline CLI**, **Pi**, **Kiro CLI**,
 **Qwen Code**, **Kilo Code**, **Crush**, **Goose**, **Continue CLI**,
 **Devin CLI**, **Devin Desktop**, **Kimi Code**, **Command Code**, **Aider**,
-and **ZCode**;
+**ZCode**, **Letta Code**, and **DeepSeek Harness**;
 exact surface coverage is listed in every report.
 Every entry carries source URLs and the date it was last verified. Releases
 newer than the verified version are checked with the newest verified contract

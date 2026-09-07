@@ -1284,6 +1284,111 @@ test("Letta Code checks fixed skills and metadata-only memory provenance", () =>
 	assert.match(pretty, /origin configured · mirror not-configured/);
 });
 
+test("DeepSeek Harness co-loads instruction files and flags ignored peer hook and MCP files", () => {
+	const cwd = makeTree({
+		".git/HEAD": "ref: refs/heads/main",
+		"AGENTS.md": "root rules",
+		"CLAUDE.md": "root rules",
+		".mcp.json": JSON.stringify({ mcpServers: {} }),
+		".codex/hooks.json": JSON.stringify({ hooks: {} }),
+		"pkg/AGENTS.local.md": "local overlay",
+		".dsh/skills/review/SKILL.md":
+			"---\nname: review\ndescription: Project skill.\n---\n",
+		".agents/skills/review/SKILL.md":
+			"---\nname: review\ndescription: Shadowed portable skill.\n---\n",
+	});
+	const homeDir = makeTree({
+		".dsh/AGENTS.md": "user rules",
+		".dsh/cordis.patch.yml": "[]",
+		".dsh/skills/notes.md":
+			"---\nname: notes\ndescription: Flat root skill.\n---\n",
+		".dsh/skills/Bad_Name/SKILL.md":
+			"---\nname: Bad_Name\ndescription: Rejected name.\n---\n",
+	});
+	const report = runReport({
+		cwd: join(cwd, "pkg"),
+		homeDir,
+		pathEnv: makeTree({ dsh: "" }),
+		runVersion: () => "0.1.2-rc.1\n",
+		env: {},
+		targetId: "deepseek-harness",
+	});
+	const target = report.coverage.clis.find(
+		({ id }) => id === "deepseek-harness",
+	);
+
+	assert.deepEqual(target?.checkedSurfaces, ["rules", "skills-local"]);
+	assert.deepEqual(target?.unsupportedSurfaces, ["hooks-compat", "mcp-compat"]);
+	assert.deepEqual(target?.unknownSurfaces, [
+		"hooks-cordis-patch",
+		"mcp-cordis-patch",
+	]);
+	assert.deepEqual(
+		report.findings.map((finding) =>
+			finding.check === "compatibility"
+				? `${finding.kind} ${finding.surface}`
+				: `${finding.check} ${finding.kind}`,
+		),
+		[
+			"unsupported-config hooks-compat",
+			"unsupported-config mcp-compat",
+			"skills invalid-manifest",
+		],
+	);
+	assert.deepEqual(
+		report.loadPaths
+			.filter((entry) => entry.cli === "deepseek-harness")
+			.flatMap(({ files }) => files.map(({ path, loads }) => [path, loads])),
+		[
+			[join(cwd, "AGENTS.md"), true],
+			[join(cwd, "CLAUDE.md"), true],
+			[join(cwd, "pkg/AGENTS.local.md"), true],
+			[join(homeDir, ".dsh/AGENTS.md"), true],
+		],
+	);
+	assert.deepEqual(
+		report.skills
+			.filter((skill) => skill.cli === "deepseek-harness")
+			.map(({ name, path }) => ({ name, path })),
+		[
+			{ name: "review", path: join(cwd, ".dsh/skills/review/SKILL.md") },
+			{ name: "notes", path: join(homeDir, ".dsh/skills/notes.md") },
+		],
+	);
+	assert.equal(report.bootstrap?.status, "unknown");
+});
+
+test("DSH_HOME relocates DeepSeek Harness user rules and skills", () => {
+	const cwd = makeTree({ ".git/HEAD": "ref: refs/heads/main" });
+	const homeDir = makeTree({
+		".dsh/AGENTS.md": "ignored default home",
+		"harness/AGENTS.md": "relocated user rules",
+		"harness/skills/review/SKILL.md":
+			"---\nname: review\ndescription: Relocated skill.\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ dsh: "" }),
+		runVersion: () => "0.1.2-rc.1",
+		env: { DSH_HOME: join(homeDir, "harness") },
+		targetId: "deepseek-harness",
+	});
+
+	assert.deepEqual(
+		report.loadPaths
+			.filter((entry) => entry.cli === "deepseek-harness")
+			.flatMap(({ files }) => files.map(({ path }) => path)),
+		[join(homeDir, "harness/AGENTS.md")],
+	);
+	assert.deepEqual(
+		report.skills
+			.filter((skill) => skill.cli === "deepseek-harness")
+			.map(({ path }) => path),
+		[join(homeDir, "harness/skills/review/SKILL.md")],
+	);
+});
+
 test("switch comparison names effective rule and skill differences", () => {
 	const manifest = "---\nname: review\ndescription: Review changes.\n---\n";
 	const cwd = makeTree({

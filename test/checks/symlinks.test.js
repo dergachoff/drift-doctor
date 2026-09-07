@@ -42,6 +42,7 @@ test("dangling symlink is flagged", () => {
 		"kimi-code",
 		"command-code",
 		"zcode",
+		"deepseek-harness",
 	]);
 	assert.ok(finding.hops[0].endsWith("missing-target.md"));
 });

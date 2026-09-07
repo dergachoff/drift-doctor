@@ -3697,5 +3697,118 @@
 				"reason": "Letta Code stores MCP servers inside per-agent entries in ~/.letta/settings.json. Drift-doctor does not yet select the active agent or flatten its differently shaped mcpServers list, so inspect the active agent's server names without exposing secret values."
 			}
 		]
+	},
+	{
+		"id": "deepseek-harness",
+		"name": "DeepSeek Harness",
+		"verified": "2026-09-08",
+		"sources": [
+			"https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.1.2-rc.1",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/apps/cli/package.json",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/apps/cli/src/args.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/apps/cli/src/bin.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/util/home-paths/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/context/agent-instructions/src/config.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/context/agent-instructions/src/files.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/context/agent-instructions/src/render.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/skill/skill-filesystem/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/skill/skill/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/hooks/hooks-claude-code/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/hooks/hooks-codex/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/mcp/mcp-client/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/bundle/base/cordis.patch.yml",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/bundle/web-app/cordis.patch.yml",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/packages/preset/agent-presets/src/index.ts",
+			"https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.1.2-rc.1/apps/cli/src/profile-boot.ts"
+		],
+		"detect": {
+			"commands": ["dsh"],
+			"versionArgs": ["--version"],
+			"verifiedVersion": "0.1.2-rc.1",
+			"statePaths": ["~/.dsh"]
+		},
+		"configHome": { "env": "DSH_HOME", "default": "~/.dsh" },
+		"rules": [
+			{
+				"scope": "project",
+				"filenames": [
+					"AGENTS.md",
+					"CLAUDE.md",
+					"AGENTS.local.md",
+					"CLAUDE.local.md"
+				],
+				"coLoad": true,
+				"walkUp": { "limit": "git-root", "mode": "concatenate" },
+				"notes": "Every candidate loads at every level from the .git root down to cwd, base names before .local overlays; a later file whose trimmed content equals an earlier file in the same directory is dropped. Files over 1 MiB are skipped. The web profile loads instructions only through the standard and ptc presets; the minimal and cordis presets load none."
+			},
+			{ "scope": "user", "filenames": ["AGENTS.md"], "baseDir": "~/.dsh" }
+		],
+		"skills": {
+			"surface": "skills-local",
+			"collision": "first-wins",
+			"requireDescription": true,
+			"namePattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".dsh/skills",
+					"root": "git-root",
+					"rootMarkdown": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"root": "git-root",
+					"rootMarkdown": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.dsh/skills",
+					"rootMarkdown": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills",
+					"rootMarkdown": true
+				}
+			],
+			"notes": "Roots resolve from the nearest .git directory, or cwd outside Git. Only immediate SKILL.md directories and root-level .md files load; the frontmatter name must be lowercase kebab-case. The .system directory under ~/.dsh/skills, DSH_AGENTS_HOME relocation of ~/.agents, customSkillDirs, bundled skills, and preset-gated loading in the web profile are not modeled."
+		},
+		"unsupportedConfigs": [
+			{
+				"surface": "hooks-compat",
+				"locations": [
+					{ "scope": "project", "path": ".claude/settings.json" },
+					{ "scope": "project", "path": ".codex/hooks.json" },
+					{ "scope": "user", "path": "~/.codex/hooks.json" }
+				],
+				"reason": "DeepSeek Harness ships Claude Code and Codex hook-dialect plugins, but each reads only the configPath set on its cordis row and no bundle or shipped preset mounts them; peer hook files are never discovered.",
+				"suggestedFix": "Mount @deepseek-ai/dsh-hooks-claude-code or @deepseek-ai/dsh-hooks-codex in ~/.dsh/cordis.patch.yml with configPath pointing at the hook file you want dsh to run."
+			},
+			{
+				"surface": "mcp-compat",
+				"locations": [{ "scope": "project", "path": ".mcp.json" }],
+				"reason": "DeepSeek Harness connects MCP servers only through @deepseek-ai/dsh-mcp-client cordis rows, one row per server; it reads no mcpServers file and no bundle or shipped preset mounts the client.",
+				"suggestedFix": "Add one @deepseek-ai/dsh-mcp-client row per server to ~/.dsh/cordis.patch.yml (or a --patch overlay) instead of relying on peer MCP config files."
+			}
+		],
+		"unknownConfigs": [
+			{
+				"surface": "hooks-cordis-patch",
+				"locations": [
+					{ "scope": "user", "path": "~/.dsh/cordis.patch.yml" },
+					{ "scope": "user", "path": "~/.dsh/profiles" }
+				],
+				"reason": "Hooks run only when a @deepseek-ai/dsh-hooks-claude-code or dsh-hooks-codex row with a configPath is mounted in the cordis patch stack (profile patch, home patch, or --patch overlay). Drift-doctor does not yet parse cordis.patch.yml, so inspect those rows and the file each configPath names."
+			},
+			{
+				"surface": "mcp-cordis-patch",
+				"locations": [
+					{ "scope": "user", "path": "~/.dsh/cordis.patch.yml" },
+					{ "scope": "user", "path": "~/.dsh/profiles" }
+				],
+				"reason": "MCP servers exist only as @deepseek-ai/dsh-mcp-client rows in the cordis patch stack, one row per server. Drift-doctor does not yet parse cordis.patch.yml, so inspect those rows for the intended serverName, command, or url without exposing headers or env values."
+			}
+		]
 	}
 ]

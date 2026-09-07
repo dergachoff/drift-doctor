@@ -225,6 +225,14 @@
 				"hooks-settings",
 				"mcp-agent-settings"
 			]
+		},
+		{
+			"id": "deepseek-harness",
+			"command": "dsh",
+			"versionOutput": "0.1.2-rc.1",
+			"checkedSurfaces": ["rules", "skills-local"],
+			"unsupportedSurfaces": ["hooks-compat", "mcp-compat"],
+			"unknownSurfaces": ["hooks-cordis-patch", "mcp-cordis-patch"]
 		}
 	]
 }

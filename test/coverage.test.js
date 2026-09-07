@@ -184,6 +184,32 @@ test("Letta Code CLI coverage is platform-neutral on Windows", () => {
 	]);
 });
 
+test("DeepSeek Harness prerelease versions match the verified contract exactly", () => {
+	const clis = loadClis().filter((cli) => cli.id === "deepseek-harness");
+	const pathEnv = makeTree({ dsh: "" });
+	const homeDir = makeTree({});
+	const verified = resolveCoverage({
+		clis,
+		pathEnv,
+		homeDir,
+		platform: "win32",
+		runVersion: () => "0.1.2-rc.1\n",
+	});
+	const newer = resolveCoverage({
+		clis,
+		pathEnv,
+		homeDir,
+		platform: "linux",
+		runVersion: () => "0.1.3-alpha.2\n",
+	});
+
+	assert.equal(verified.clis[0].status, "checked");
+	assert.equal(verified.clis[0].assumed, false);
+	assert.deepEqual(verified.clis[0].checkedSurfaces, ["rules", "skills-local"]);
+	assert.equal(newer.clis[0].status, "checked");
+	assert.equal(newer.clis[0].assumed, true);
+});
+
 test("an unreadable desktop version still detects the installed app", () => {
 	const homeDir = makeTree({
 		"Applications/ZCode.app/Contents/Info.plist": "",
