@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, normalize } from "node:path";
 import test from "node:test";
 import { resolveCoverage } from "../lib/coverage.js";
 import { loadClis, newerThan } from "../lib/data/clis.js";
@@ -126,7 +126,7 @@ test("macOS desktop metadata detects the current Devin app", () => {
 	assert.equal(coverage.clis[0].version, "3.6.22");
 	assert.equal(coverage.clis[0].path, join(homeDir, "Applications/Devin.app"));
 	assert.equal(
-		args.at(-1),
+		normalize(args.at(-1) ?? ""),
 		join(homeDir, "Applications/Devin.app/Contents/Info.plist"),
 	);
 });
