@@ -3,6 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { buildChanges } from "../lib/changes.js";
+import { loadClis } from "../lib/data/clis.js";
 import { compareProjects } from "../lib/projects.js";
 import { recentProjects } from "../lib/recent.js";
 import {
@@ -10,8 +11,8 @@ import {
 	formatPretty,
 	formatProjects,
 	packageVersion,
-	painter,
 	runReport,
+	terminalBanner,
 } from "../lib/report.js";
 
 /** @param {NodeJS.WriteStream} stream */
@@ -19,38 +20,31 @@ const wantColor = (stream) => stream.isTTY === true && !process.env.NO_COLOR;
 
 /** @param {boolean} color */
 function usage(color) {
-	const paint = painter(color);
-	const dim = paint("2");
-	return `${dim("   ~ ~ (  ~")}
-${dim("  ( ~ ~")}
-   .---.
-  (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
-   \`---'
+	return `${terminalBanner("Compare coding agents", color).join("\n")}
 
-usage: drift-doctor [--tui] [--target CLI | --compare FROM TO] [--project DIR] [--recent] [--since REPORT] [--live] [--pretty] [--help] [--version]
+  drift-doctor                         Check this folder and global settings
+  drift-doctor --tui                   Pick projects and agents
+  drift-doctor --compare claude codex  See what changes when switching
+  drift-doctor --target codex          Plan a setup from existing evidence
 
-Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
-CLI would actually load, and what is broken, shadowed, or duplicated.
-JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed errors, 2 = command error.
+  --project DIR   Select a folder for --compare or --tui. Repeat for more.
+  --recent        List folders from local history without scanning them
+  --since FILE    Compare findings with a previous JSON report
+  --live          Check public GitHub skill sources over the network
+  --pretty        Force terminal text
+  --json          Force structured output for agents
+  --help          Show this help
+  --version       Print the version
 
-  --tui        pick projects and explore differences in a terminal
-  --target CLI emit a read-only setup plan for one adapter
-  --compare    compare the effective wiring of two adapters
-  --project DIR  compare selected folders instead of cwd (repeatable)
-  --recent     list existing folders from local session history without scanning
-  --since      identify findings resolved or introduced since a prior JSON report
-  --live       check public GitHub skill sources for upstream drift
-  --pretty    human-readable output instead of JSON
-  --help      show this text
-  --version   show the package version
-
-${dim(`"I diagnose my configs a quarter mile at a time."`)}`;
+Use an adapter ID or executable name. Pipes receive JSON by default.
+Exit codes   0  No confirmed errors   1  Confirmed errors   2  Command error`;
 }
 
 /** @returns {Promise<number>} exit code */
 async function main() {
 	let interactive = false;
 	let pretty = false;
+	let json = false;
 	let recent = false;
 	const projects = new Set();
 	let live = false;
@@ -59,9 +53,22 @@ async function main() {
 	/** @type {[string, string] | undefined} */
 	let compareIds;
 	const args = process.argv.slice(2);
+	const clis = loadClis();
+	/** @param {string} name */
+	function agentId(name) {
+		const cli =
+			clis.find((c) => c.id === name) ??
+			clis.find((c) => c.detect.commands.includes(name));
+		if (!cli)
+			throw new Error(
+				`unknown target ${JSON.stringify(name)}; known targets: ${clis.map((c) => c.id).join(", ")}`,
+			);
+		return cli.id;
+	}
 	for (let index = 0; index < args.length; index += 1) {
 		const arg = args[index];
 		if (arg === "--tui") interactive = true;
+		else if (arg === "--json") json = true;
 		else if (arg === "--pretty") pretty = true;
 		else if (arg === "--recent") recent = true;
 		else if (arg === "--project") {
@@ -87,6 +94,7 @@ async function main() {
 				console.error("--target requires a CLI adapter id");
 				return 2;
 			}
+			targetId = agentId(targetId);
 			index += 1;
 		} else if (arg === "--compare") {
 			const fromId = args[index + 1];
@@ -100,11 +108,12 @@ async function main() {
 				console.error("--compare requires FROM and TO adapter ids");
 				return 2;
 			}
-			if (fromId === toId) {
+			compareIds = [agentId(fromId), agentId(toId)];
+			if (compareIds[0] === compareIds[1]) {
 				console.error("--compare FROM and TO must differ");
 				return 2;
 			}
-			compareIds = [fromId, toId];
+
 			index += 2;
 		} else if (arg === "--help") {
 			console.log(usage(wantColor(process.stdout)));
@@ -124,6 +133,8 @@ async function main() {
 	}
 	const home = homedir();
 	const color = wantColor(process.stdout);
+	if (json && (pretty || interactive))
+		throw new Error("--json cannot be combined with --pretty or --tui");
 	if (interactive) {
 		if (pretty || live || recent || sincePath || targetId)
 			throw new Error("--tui accepts --compare and --project only");
@@ -139,6 +150,7 @@ async function main() {
 			color,
 		);
 	}
+	pretty ||= !json && process.stdout.isTTY === true;
 	if (recent) {
 		if (projects.size || targetId || compareIds || sincePath || live)
 			throw new Error(

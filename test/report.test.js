@@ -228,7 +228,16 @@ test("old Cursor reports unsupported configured surfaces", () => {
 			},
 		],
 	);
-	assert.match(out, /rules-root-files, mcp checked; hooks, skills unsupported/);
+	assert.ok(
+		out.includes(
+			report.coverage.clis.find((cli) => cli.id === "cursor")?.name ?? "Cursor",
+		),
+	);
+	assert.deepEqual(
+		report.coverage.clis.find((cli) => cli.id === "cursor")
+			?.unsupportedSurfaces,
+		["hooks", "skills"],
+	);
 });
 
 test("current Cursor checks hooks and standard skill roots", () => {
@@ -450,9 +459,9 @@ test("state-only Devin Desktop coverage gives a migration-first target step", ()
 		"state-only",
 	);
 	assert.match(formatPretty(report), /Configuration exists at .*argv\.json/);
-	assert.match(
-		report.bootstrap?.steps[0]?.instruction ?? "",
-		/migrate the stale state/,
+	assert.deepEqual(
+		report.bootstrap?.steps.map((s) => s.action),
+		["inspect", "verify"],
 	);
 });
 
@@ -999,9 +1008,9 @@ test("target bootstrap stays unknown on an older unverified release", () => {
 	assert.ok(
 		report.bootstrap?.surfaces.every(({ state }) => state === "unknown"),
 	);
-	assert.match(
-		report.bootstrap?.steps[0].instruction ?? "",
-		/no setup is inferred/i,
+	assert.deepEqual(
+		report.bootstrap?.steps.map((s) => s.action),
+		["inspect", "verify"],
 	);
 });
 
@@ -1911,4 +1920,70 @@ test("a local server and a globally disabled counterpart remain distinct in eith
 			/SENTINEL/,
 		);
 	}
+});
+
+test("switch checks only the requested pair and leaves unrelated diagnostics to the full scan", () => {
+	const cwd = makeTree({
+		"opencode.json": "{broken",
+		"skills-lock.json": "PRIVATE_LOCK_SENTINEL",
+	});
+	const opts = {
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ opencode: "", claude: "", codex: "" }),
+		runVersion: (/** @type {string} */ path) =>
+			basename(path) === "opencode" ? "1.18.9" : codexClaudeVersion(path),
+		env: {},
+	};
+	const report = runReport({ ...opts, compareIds: ["claude-code", "codex"] });
+	assert.equal(report.coverage.checked, 2);
+	assert.deepEqual(report.findings, []);
+	const full = runReport(opts);
+	assert.deepEqual(full.findings.map((f) => f.check).sort(), [
+		"mcp",
+		"skill-locks",
+	]);
+	assert.doesNotMatch(
+		JSON.stringify(full) + formatPretty(full),
+		/PRIVATE_LOCK/,
+	);
+});
+
+test("hook object key order cannot cause a switch difference", () => {
+	const cwd = makeTree({
+		".claude/settings.json":
+			'{"hooks":{"Stop":[{"hooks":[{"command":"node","type":"command"}]}]}}',
+		".codex/hooks.json":
+			'{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"node"}]}]}}',
+	});
+	const report = runReport({
+		cwd,
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ claude: "", codex: "", node: "" }),
+		runVersion: codexClaudeVersion,
+		env: {},
+		compareIds: ["claude-code", "codex"],
+	});
+	assert.deepEqual(report.comparison?.items, []);
+	assert.equal(
+		report.comparison?.surfaces.find((s) => s.name === "hooks")?.result,
+		"unknown",
+	);
+});
+
+test("missing agents block the comparison before any differences are inferred", () => {
+	const report = runReport({
+		cwd: makeTree({ "AGENTS.md": "rules" }),
+		homeDir: EMPTY_HOME,
+		pathEnv: makeTree({ claude: "" }),
+		runVersion: () => "2.1.346",
+		env: {},
+		compareIds: ["claude-code", "codex"],
+	});
+	assert.deepEqual(
+		report.comparison?.blockers.map((b) => b.reason),
+		["not-detected"],
+	);
+	assert.equal(report.comparison?.status, "unknown");
+	assert.deepEqual(report.comparison?.items, []);
 });

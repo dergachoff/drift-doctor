@@ -1,8 +1,15 @@
 {
 	"name": "drift-doctor",
-	"version": "0.0.0",
-	"description": "Read-only diagnostic for multi-CLI agent coding setups: reports what each CLI would actually load, and what is broken, shadowed, or duplicated.",
+	"version": "0.1.0",
+	"description": "Compare coding agent setups across projects and find missing skills, mismatched MCP servers, hooks, and instruction files.",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/dergachoff/drift-doctor.git"
+	},
+	"bugs": {
+		"url": "https://github.com/dergachoff/drift-doctor/issues"
+	},
 	"type": "module",
 	"engines": {
 		"node": ">=20"

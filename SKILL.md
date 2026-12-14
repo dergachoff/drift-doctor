@@ -5,18 +5,19 @@ description: Diagnose or bootstrap a multi-CLI agent coding setup with drift-doc
 
 # drift-doctor
 
-Read-only diagnostic for multi-CLI agent coding setups. Reports what
-each CLI would actually load per scope and what is broken, shadowed, or
-duplicated. Never writes to the user's setup.
+Read-only diagnostic for multi-CLI agent coding setups. Reports which local declarations are visible and what is broken, shadowed, or duplicated. Never writes to the user's setup.
 
 ## Run
 
+Use the installed binary, or run the package’s `bin/drift-doctor.js` with Node from the project being diagnosed. Keep the working directory unchanged.
+
 ```
-npx -y drift-doctor
+drift-doctor --json
 ```
 
-JSON report on stdout. Exit codes: `0` = no confirmed errors, `1` =
-confirmed errors, `2` = tool error (report the stderr message to the user,
+Pass `--json` for structured output even in a terminal. Exit codes are
+`0` for no confirmed errors, `1` for
+confirmed errors and `2` for a tool error (report the stderr message to the user,
 do not retry in a loop). Advisory warnings still appear in the report. Use
 `--pretty` only when a human reads the output directly; parse the JSON
 otherwise.
@@ -25,15 +26,17 @@ For a new-agent setup, identify the current harness, select its exact id from
 `coverage.clis[]`, then run:
 
 ```
-npx -y drift-doctor --target <current-cli-id>
+drift-doctor --json --target <current-cli-id>
 ```
 
 Do not infer the id from the model or map model roles. Use the harness running
 this skill. If its id is absent or ambiguous, report that boundary instead of
 guessing.
 
-For a switch, run `drift-doctor --compare FROM TO`. Use repeated
-`--project DIR` arguments for explicitly selected folders. For multiple
+For a switch, run `drift-doctor --json --compare FROM TO`. Check
+`comparison.blockers` first. Report the missing prerequisite before inferring
+any gaps. Check `comparison.surfaces` for unknowns even on exit 0.
+Use repeated `--project DIR` arguments for explicitly selected folders. For multiple
 folders, read shared `global` items once and then `projects[].comparison.items`.
 A single folder uses `comparison.items`. Preserve deliberate differences in
 scope and disabled integrations. Check `overBudget` before assuming a shared
@@ -41,19 +44,20 @@ rule file fits both tools. Only use `--recent` for requested folder discovery.
 It reads local histories containing private prompts and returns paths, dates
 and agent names. Do not automatically scan every returned path.
 
-Before applying a fix or target plan, store that JSON stdout in a temporary
-file outside the repository. After the change, prove the result with:
+Save the baseline outside the repository. Rerun the same command after a repair.
+For a target setup, compare findings with:
 
 ```
-npx -y drift-doctor --target <current-cli-id> --since <prior-report-path>
+drift-doctor --json --target <current-cli-id> --since <prior-report-path>
 ```
 
+For a switch, compare `comparison.items` and coverage before and after.
 Remove the temporary report after verification. Do not commit it.
 
 For stale-skill questions, opt into public GitHub checks explicitly:
 
 ```
-npx -y drift-doctor --live
+drift-doctor --json --live
 ```
 
 This stays read-only and unauthenticated. Review grouped maintenance actions;
@@ -102,7 +106,7 @@ do not update or remove skills automatically.
 
 - Never edit files based on `loadPaths` alone; only `findings` assert
   something is broken.
-- Env values in MCP configs are never read; don't work around that.
+- MCP comparisons use environment variable names. Keep their values private.
 - Never copy raw MCP URLs, arguments, environment values, or hook handler
   commands into chat or a new config. Preserve references and secret names.
 - Never read or copy agent memory contents or remote values. Memory provenance

@@ -280,3 +280,71 @@ test("interactive mode refuses piped input without starting a scan or emitting t
 	assert.equal(result.stdout, "");
 	assert.ok(!result.stderr.includes("\x1b"));
 });
+
+test("explicit JSON keeps the piped contract and rejects ambiguous display modes", () => {
+	const cwd = makeTree({ "AGENTS.md": "shared rules" });
+	const output = runBin(cwd, ["--json"]);
+	assert.equal(output.status, 0);
+	assert.deepEqual(JSON.parse(output.stdout), JSON.parse(runBin(cwd).stdout));
+	for (const flag of ["--pretty", "--tui"])
+		assert.equal(runBin(cwd, [flag, "--json"]).status, 2);
+});
+
+test("terminal reports escape control characters in names while JSON preserves evidence", () => {
+	const name = "demo\nforged\x1b[2J";
+	const cwd = makeTree({
+		".mcp.json": JSON.stringify({
+			mcpServers: { [name]: { command: "missing" } },
+		}),
+	});
+	const json = JSON.parse(runBin(cwd, ["--json"]).stdout);
+	assert.ok(
+		json.findings.some(
+			(/** @type {{server?:string}} */ f) => f.server === name,
+		),
+	);
+	for (const args of [
+		[],
+		[
+			"--compare",
+			"opencode",
+			"claude-code",
+			"--project",
+			cwd,
+			"--project",
+			makeTree({}),
+		],
+	]) {
+		const text = runBin(cwd, ["--pretty", ...args]).stdout;
+		assert.ok(text.includes("forged"));
+		assert.ok(!text.includes("\nforged") && !text.includes("\x1b"));
+	}
+});
+
+test("binary aliases select canonical agents and cannot compare an agent with itself", () => {
+	const cwd = makeTree({});
+	const result = runBin(cwd, ["--compare", "claude", "opencode"]);
+	assert.equal(JSON.parse(result.stdout).comparison.from.id, "claude-code");
+	assert.equal(runBin(cwd, ["--compare", "claude", "claude-code"]).status, 2);
+	assert.equal(
+		JSON.parse(runBin(cwd, ["--target", "claude"]).stdout).bootstrap.target.id,
+		"claude-code",
+	);
+});
+
+test("single and multi-project comparisons show confirmed errors even when a peer is missing", () => {
+	const cwd = makeTree({ ".mcp.json": "{broken" });
+	for (const peer of ["codex", "opencode"]) {
+		for (const paths of [[], ["--project", cwd, "--project", makeTree({})]]) {
+			const result = runBin(cwd, [
+				"--compare",
+				"claude",
+				peer,
+				"--pretty",
+				...paths,
+			]);
+			assert.equal(result.status, 1);
+			assert.ok(result.stdout.includes(".mcp.json"));
+		}
+	}
+});
