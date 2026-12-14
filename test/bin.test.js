@@ -112,7 +112,7 @@ test("--compare adds JSON and pretty switch output", () => {
 	assert.equal(report.comparison.to.id, "claude-code");
 	assert.equal(report.comparison.surfaces.length, 5);
 	assert.equal(report.comparison.surfaces.at(-1).name, "memory");
-	assert.equal(report.comparison.surfaces.at(-1).result, "same");
+	assert.equal(report.comparison.surfaces.at(-1).result, "unknown");
 
 	const pretty = runBin(cwd, [
 		"--compare",
@@ -194,6 +194,80 @@ test("invalid --compare input exits 2", () => {
 			"--compare",
 			"opencode",
 			"claude-code",
+		]).status,
+		2,
+	);
+});
+
+test("recent folders merge indexes without printing prompts or scanning missing projects", () => {
+	const cwd = makeTree({});
+	const other = makeTree({});
+	const home = makeTree({
+		".claude/history.jsonl": [
+			JSON.stringify({ project: cwd, timestamp: 100, display: "PRIVATE_BODY" }),
+			JSON.stringify({ project: join(cwd, "gone"), timestamp: 300 }),
+			"{broken",
+		].join("\n"),
+		".codex/session_index.jsonl": [
+			JSON.stringify({ cwd: other, updated_at: new Date(200).toISOString() }),
+			JSON.stringify({
+				cwd,
+				updated_at: new Date(400).toISOString(),
+				thread_name: "PRIVATE_TITLE",
+			}),
+		].join("\n"),
+	});
+	const result = spawnSync(process.execPath, [BIN, "--recent"], {
+		cwd,
+		env: { HOME: home, USERPROFILE: home, PATH: "" },
+		encoding: "utf8",
+	});
+	assert.equal(result.status, 0, result.stderr);
+	assert.deepEqual(
+		JSON.parse(result.stdout).projects.map(
+			(/** @type {{path:string,agents:string[]}} */ p) => [
+				p.path,
+				p.agents.length,
+			],
+		),
+		[
+			[cwd, 2],
+			[other, 1],
+		],
+	);
+	assert.doesNotMatch(result.stdout, /PRIVATE_/);
+});
+
+test("explicit project selection deduplicates folders and isolates their rules", () => {
+	const start = makeTree({});
+	const a = makeTree({ "AGENTS.md": "one", "CLAUDE.md": "two" });
+	const b = makeTree({ "CLAUDE.md": "three" });
+	const result = runBin(start, [
+		"--compare",
+		"opencode",
+		"claude-code",
+		"--project",
+		a,
+		"--project",
+		b,
+		"--project",
+		a,
+	]);
+	assert.equal(result.status, 0, result.stderr);
+	const report = JSON.parse(result.stdout);
+	assert.deepEqual(
+		report.projects.map((/** @type {{cwd:string}} */ p) => p.cwd),
+		[a, b],
+	);
+	assert.equal(report.projects[0].comparison.items[0].kind, "changed");
+	assert.deepEqual(report.projects[1].comparison.items, []);
+	assert.equal(
+		runBin(start, [
+			"--compare",
+			"opencode",
+			"claude-code",
+			"--project",
+			join(a, "absent"),
 		]).status,
 		2,
 	);

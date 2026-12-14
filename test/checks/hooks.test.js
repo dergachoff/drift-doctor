@@ -143,9 +143,10 @@ test("nested hook maps honor activation and process handlers", () => {
 		pathEnv: makeTree({ node: "" }),
 	});
 
-	assert.deepEqual(report.events, [
-		{ cli: "nested-test", event: "PreToolUse" },
-	]);
+	assert.deepEqual(
+		report.events.map(({ cli, event }) => ({ cli, event })),
+		[{ cli: "nested-test", event: "PreToolUse" }],
+	);
 	assert.equal(report.findings.length, 1);
 	assert.equal(report.findings[0].kind, "missing-script");
 	assert.deepEqual(report.findings[0].evidence, [
@@ -171,7 +172,10 @@ test("hook inspection inventories valid events and marks unreadable coverage", (
 		pathEnv: EMPTY_PATH,
 	});
 
-	assert.deepEqual(report.events, [{ cli: "codex", event: "PreToolUse" }]);
+	assert.deepEqual(
+		report.events.map(({ cli, event }) => ({ cli, event })),
+		[{ cli: "codex", event: "PreToolUse" }],
+	);
 	assert.deepEqual(report.incompleteClis, ["claude-code"]);
 });
 
@@ -517,9 +521,10 @@ test("VS Code imports supported Claude hooks and ignores the rest", () => {
 		pathEnv: makeTree({ node: "" }),
 	});
 
-	assert.deepEqual(report.events, [
-		{ cli: "vscode", event: "PostToolUseFailure" },
-	]);
+	assert.deepEqual(
+		report.events.map(({ cli, event }) => ({ cli, event })),
+		[{ cli: "vscode", event: "PostToolUseFailure" }],
+	);
 	assert.deepEqual(report.incompleteClis, []);
 	assert.equal(report.findings.length, 1);
 	assert.equal(report.findings[0].kind, "unknown-event");

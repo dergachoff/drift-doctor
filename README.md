@@ -38,19 +38,43 @@ read-only and never
 prints secret values; the invoking agent applies the plan and reruns the same
 command to verify it.
 
-To check what changes when switching agents:
+## Switching agents
 
-```
-npx drift-doctor --compare codex opencode
+Compare the current folder and your global settings, list recently used folders,
+or compare an explicit selection in one run.
+
+```sh
+drift-doctor --compare claude-code codex --pretty
+drift-doctor --recent --pretty
+drift-doctor --compare claude-code codex --project ~/work/api --project ~/work/web --pretty
 ```
 
-Rules and skills are compared by effective scope and content where static
-evidence is readable. Supported MCP definitions are compared by name and a
-digest of their launch shape; arguments and environment/header values never
-enter the report, and hidden values keep an otherwise matching result
-`unknown`. Hook comparison names checked event differences; matching events
-stay `unknown` because handler identity is not compared. Agent memory is never
-content-compared; only its local Git provenance is inventoried.
+Each `--project` selects a folder. Supply `--project .` to include the current
+folder in that selection. Multi-project output groups common global differences
+once and keeps project-specific changes beside the affected folder. Without
+`--pretty`, read `comparison.items` for a single folder, or `global` and
+`projects[].comparison.items` for multiple folders. Each item includes its scope
+(`user` means global), kind, and source and destination paths. Use `--since` and
+`--live` separately from explicit project selection.
+
+Only `--recent` reads local history. It streams Claude Code's `history.jsonl`
+and Codex's `session_index.jsonl`, which can contain prompts and titles.
+It returns existing directories, dates and agent names. Rows without paths
+or valid timestamps are skipped. It never opens conversation transcripts
+or scans the listed projects. Review paths before sharing a report.
+
+Comparisons cover rule files, local skill manifests, declared MCP launch
+settings and hook declarations. Check the paths before syncing. A disabled
+server or a project-only permission may be intentional. Matching hook settings
+cannot prove that scripts behave identically. Plugin tools, account access,
+project trust and memory contents remain unverified.
+
+Claude local MCP entries are matched to the exact selected folder. Codex MCP
+discovery reads named TOML tables in user and selected-folder configs. It is
+a limited reader, not a TOML validator. Unsupported syntax may leave coverage
+unknown. The instruction budget warning compares project file bytes with
+the adapter default or a readable top-level override. It does not simulate
+managed policies or every trusted parent configuration.
 
 To prove what a fix changed, keep the prior JSON report and rerun:
 
@@ -242,7 +266,7 @@ override only detection, migration, or unsupported surfaces.
 ACP host adapters can declare local registries for required-shape and safe
 launcher diagnostics; agent enablement and selection stay explicit boundaries.
 MCP adapters can declare nested, bare, map, or list definitions in JSON, JSONC,
-or generated-style YAML, plus transport aliases, enable keys, same-scope
+named TOML server tables or generated-style YAML, plus transport aliases, enable keys, same-scope
 fallbacks, and invocation-path templates. Rule adapters can select non-empty
 YAML sections and always-applied Markdown; skill adapters can opt into
 recursive manifests, root Markdown files, manifest aliases, validation, and

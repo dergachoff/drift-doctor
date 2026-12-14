@@ -234,14 +234,14 @@ test("a newer release than verified is checked and flagged assumed", () => {
 	const coverage = resolveCoverage({
 		clis: loadClis(),
 		pathEnv,
-		runVersion: () => "codex-cli 0.154.0",
+		runVersion: () => "codex-cli 0.178.0",
 	});
 	const codex = coverage.clis.find((cli) => cli.id === "codex");
 
 	assert.equal(coverage.checked, 1);
 	assert.equal(codex?.status, "checked");
 	assert.equal(codex?.assumed, true);
-	assert.equal(codex?.verifiedVersion, "0.153.4");
+	assert.equal(codex?.verifiedVersion, "0.177.4");
 	assert.ok(codex?.checkedSurfaces.length);
 });
 

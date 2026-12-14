@@ -23,6 +23,7 @@ test("dangling symlink is flagged", () => {
 	assert.equal(finding.path, join(root, "AGENTS.md"));
 	assert.deepEqual(finding.clis, [
 		"opencode",
+		"claude-code",
 		"codex",
 		"omp",
 		"cursor",

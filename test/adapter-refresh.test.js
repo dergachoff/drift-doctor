@@ -19,6 +19,20 @@ test("new hook events are validated while older contracts remain versioned", () 
 	for (const { id, current, old, path, events } of [
 		{
 			id: "claude-code",
+			current: "2.1.346",
+			old: "2.1.263",
+			path: ".claude/settings.json",
+			events: ["PreSkillShellCommand", "Interrupt"],
+		},
+		{
+			id: "codex",
+			current: "0.177.4",
+			old: "0.153.4",
+			path: ".codex/hooks.json",
+			events: ["PreModelRequest", "PostModelRequest"],
+		},
+		{
+			id: "claude-code",
 			current: "2.1.263",
 			old: "2.1.220",
 			path: ".claude/settings.json",
@@ -99,4 +113,31 @@ test("Cline discovers its additional home rules directory only in the new contra
 	assert.ok(
 		paths("3.0.47").includes(join(homeDir, "Documents/Cline/Rules/style.txt")),
 	);
+});
+
+test("Claude defaults to AGENTS files only when the whole project walk lacks Claude rules", () => {
+	const homeDir = makeTree({
+		".claude/CLAUDE.md": "personal",
+		"repo/AGENTS.md": "shared",
+		"repo/app/.claude/AGENTS.md": "nested",
+		"other/.claude/CLAUDE.md": "parent",
+		"other/app/AGENTS.md": "ignored",
+	});
+	const project = (/** @type {string} */ dir, version = "2.1.346") =>
+		resolveLoadPaths({
+			cwd: join(homeDir, dir, "app"),
+			homeDir,
+			clis: [adapter("claude-code", version)],
+		})
+			.find((r) => r.scope === "project")
+			?.files.map((f) => [f.path, f.loads]);
+	assert.deepEqual(project("repo"), [
+		[join(homeDir, "repo/AGENTS.md"), true],
+		[join(homeDir, "repo/app/.claude/AGENTS.md"), true],
+	]);
+	assert.deepEqual(project("repo", "2.1.263"), []);
+	assert.deepEqual(project("other"), [
+		[join(homeDir, "other/.claude/CLAUDE.md"), true],
+		[join(homeDir, "other/app/AGENTS.md"), false],
+	]);
 });

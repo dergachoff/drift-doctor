@@ -32,6 +32,15 @@ Do not infer the id from the model or map model roles. Use the harness running
 this skill. If its id is absent or ambiguous, report that boundary instead of
 guessing.
 
+For a switch, run `drift-doctor --compare FROM TO`. Use repeated
+`--project DIR` arguments for explicitly selected folders. For multiple
+folders, read shared `global` items once and then `projects[].comparison.items`.
+A single folder uses `comparison.items`. Preserve deliberate differences in
+scope and disabled integrations. Check `overBudget` before assuming a shared
+rule file fits both tools. Only use `--recent` for requested folder discovery.
+It reads local histories containing private prompts and returns paths, dates
+and agent names. Do not automatically scan every returned path.
+
 Before applying a fix or target plan, store that JSON stdout in a temporary
 file outside the repository. After the change, prove the result with:
 
@@ -53,8 +62,7 @@ do not update or remove skills automatically.
 ## Acting on the report
 
 - `loadPaths[]` — what each CLI would load per scope (`loads` +
-  `reason`). Present this as ground truth when the user asks "what does
-  my agent read".
+  `reason`). Report the static evidence and any limits on coverage.
 - `skills[]` — discovered skill manifests from the checked roots. Same-name copies
   appear as advisory `skills` findings; do not guess which copy is newer.
 - `skillUpdates.actions[]` — with `--live`, local lock/disk state composed with

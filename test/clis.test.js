@@ -184,7 +184,8 @@ test("cli data table is well-formed", () => {
 			assert.ok(
 				loc.format === undefined ||
 					loc.format === "jsonc" ||
-					loc.format === "yaml",
+					loc.format === "yaml" ||
+					loc.format === "toml",
 				`${label}: bad format`,
 			);
 			assertPlatforms(loc, label);

@@ -143,7 +143,7 @@ test("config for a newer release is diagnosed and labeled assumed", () => {
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: codexPath,
-		runVersion: () => "codex-cli 0.154.0",
+		runVersion: () => "codex-cli 0.178.0",
 		env: { CODEX_HOME: codexHome },
 	});
 
@@ -156,18 +156,18 @@ test("config for a newer release is diagnosed and labeled assumed", () => {
 		cwd,
 		homeDir: EMPTY_HOME,
 		pathEnv: codexPath,
-		runVersion: () => "codex-cli 0.154.0",
+		runVersion: () => "codex-cli 0.178.0",
 		env: { CODEX_HOME: codexHome },
 		targetId: "codex",
 	});
 	assert.equal(targeted.bootstrap?.target.assumed, true);
 	assert.match(
 		formatPretty(targeted),
-		/checked 0\.154\.0 \(assumed from 0\.153\.4\)/,
+		/checked 0\.178\.0 \(assumed from 0\.177\.4\)/,
 	);
 	assert.match(
 		formatPretty(report),
-		/Codex 0\.154\.0 \(assumed from 0\.153\.4\)/,
+		/Codex 0\.178\.0 \(assumed from 0\.177\.4\)/,
 	);
 });
 
@@ -1427,7 +1427,11 @@ test("switch comparison names effective rule and skill differences", () => {
 	assert.equal(byName.get("hooks")?.result, "unknown");
 	const pretty = formatPretty(report);
 	assert.match(pretty, /switch · Command Code → Kimi Code/);
-	assert.match(pretty, /to only: project:kimi/);
+	assert.ok(
+		report.comparison?.items.some(
+			(i) => i.scope === "project" && i.name === "kimi" && i.kind === "toOnly",
+		),
+	);
 	assert.doesNotMatch(pretty, /load paths/);
 });
 
@@ -1451,7 +1455,10 @@ test("switch comparison detects different effective rule content", () => {
 	);
 
 	assert.equal(rules?.result, "different");
-	assert.equal(rules?.reason, "effective rule content differs by scope");
+	assert.deepEqual(
+		report.comparison?.items.find((i) => i.surface === "rules")?.from,
+		[join(cwd, "AGENTS.md")],
+	);
 	assert.doesNotMatch(
 		JSON.stringify(report.comparison),
 		/Codex rules|Claude rules/,
@@ -1596,7 +1603,7 @@ test("switch comparison keeps matching MCP configs with hidden values unknown", 
 	assert.doesNotMatch(serialized, /SENTINEL_ALPHA|SENTINEL_BETA/);
 });
 
-test("switch comparison reports matching hook events without exposing handlers", () => {
+test("switch comparison detects different handlers for the same event without exposing commands", () => {
 	/** @param {string} command */
 	const hook = (command) => [{ hooks: [{ type: "command", command }] }];
 	const cwd = makeTree({
@@ -1621,11 +1628,11 @@ test("switch comparison reports matching hook events without exposing handlers",
 		(surface) => surface.name === "hooks",
 	);
 
-	assert.equal(hooks?.result, "unknown");
+	assert.equal(hooks?.result, "different");
 	assert.deepEqual(hooks?.differences, {
 		fromOnly: [],
 		toOnly: [],
-		changed: [],
+		changed: ["PreToolUse"],
 	});
 	assert.doesNotMatch(serialized, /SENTINEL_ALPHA|SENTINEL_BETA/);
 });
@@ -1678,7 +1685,7 @@ test("switch comparison does not call matching partial skill coverage equal", ()
 	);
 
 	assert.equal(skills?.result, "unknown");
-	assert.match(skills?.reason ?? "", /additional coverage is unknown/);
+	assert.ok(skills?.from.limitations.length);
 });
 
 test("unknown target adapter is a command error", () => {
@@ -1719,4 +1726,185 @@ test("pretty emits ANSI only when color is requested", () => {
 	const cwd = makeTree({ "AGENTS.md": "rules" });
 	const out = formatPretty(run(cwd), { color: true });
 	assert.ok(out.includes("\x1b[32m"));
+});
+
+test("switch separates disabled, project-local and stale declarations without exposing secrets", () => {
+	const cwd = makeTree({
+		".git/HEAD": "",
+		"AGENTS.md": "shared",
+		".claude/skills/search/SKILL.md":
+			"---\nname: search\ndescription: Find documents\n---",
+	});
+	const homeDir = makeTree({
+		".claude.json": JSON.stringify({
+			mcpServers: {
+				legacy: { command: "node" },
+				both: { command: "node", args: ["a"] },
+			},
+			projects: {
+				[cwd]: {
+					mcpServers: {
+						workspace: { command: "node", env: { TOKEN: "SENTINEL" } },
+					},
+				},
+				elsewhere: { mcpServers: { private: { command: "node" } } },
+			},
+		}),
+		".codex/config.toml": `[mcp_servers."legacy"]
+enabled = false
+command = "node"
+[mcp_servers.both]
+command = 'node'
+args = [
+ "a", # comment
+]
+[mcp_servers.both.env]
+TOKEN = "SENTINEL"`,
+		".claude/skills/release/SKILL.md":
+			"---\nname: release\ndescription: Deploy\n---\nCheck migrations",
+		".codex/skills/release/SKILL.md":
+			"---\nname: release\ndescription: Deploy\n---\n",
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ claude: "", codex: "", node: "" }),
+		runVersion: (p) => (basename(p) === "claude" ? "2.1.346" : "0.177.4"),
+		env: {},
+		compareIds: ["claude-code", "codex"],
+	});
+	const changes = report.comparison?.items.map((i) => [
+		i.name,
+		i.scope,
+		i.kind,
+	]);
+	assert.deepEqual(changes?.sort(), [
+		["both", "user", "changed"],
+		["legacy", "user", "disabledTo"],
+		["release", "user", "changed"],
+		["search", "project", "fromOnly"],
+		["workspace", "project", "fromOnly"],
+	]);
+	assert.doesNotMatch(
+		JSON.stringify(report) + formatPretty(report),
+		/SENTINEL/,
+	);
+	assert.equal(
+		report.comparison?.surfaces.find((s) => s.name === "memory")?.result,
+		"unknown",
+	);
+});
+
+test("unsupported MCP syntax cannot manufacture missing tools or leak the offending value", () => {
+	const cwd = makeTree({
+		".git/HEAD": "",
+		".mcp.json": '{"mcpServers":{"demo":{"command":"node"}}}',
+	});
+	const homeDir = makeTree({
+		".codex/config.toml": '[mcp_servers.demo]\ncommand = "SENTINEL',
+	});
+	const report = runReport({
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ claude: "", codex: "", node: "" }),
+		runVersion: (p) => (basename(p) === "claude" ? "2.1.346" : "0.177.4"),
+		env: {},
+		compareIds: ["claude-code", "codex"],
+	});
+	assert.equal(
+		report.comparison?.surfaces.find((s) => s.name === "mcp")?.result,
+		"unknown",
+	);
+	assert.deepEqual(report.comparison?.items, []);
+	assert.doesNotMatch(JSON.stringify(report), /SENTINEL/);
+});
+
+test("identical project instructions can exceed a CLI's cumulative byte budget", () => {
+	const homeDir = makeTree({
+		".codex/config.toml": "project_doc_max_bytes = 8",
+	});
+	const root = makeTree({
+		".git/HEAD": "",
+		"AGENTS.md": "abc",
+		"child/AGENTS.md": "ééé",
+		"other/AGENTS.md": "abc",
+	});
+	const pathEnv = makeTree({ claude: "", codex: "" });
+	const check = (/** @type {string} */ dir) =>
+		runReport({
+			cwd: join(root, dir),
+			homeDir,
+			pathEnv,
+			runVersion: (p) => (basename(p) === "claude" ? "2.1.346" : "0.177.4"),
+			env: {},
+			compareIds: ["claude-code", "codex"],
+		});
+	const report = check("child");
+	assert.deepEqual(
+		report.loadPaths.find((r) => r.cli === "codex" && r.scope === "project")
+			?.overBudget,
+		{ bytes: 9, limit: 8 },
+	);
+	assert.equal(
+		report.comparison?.surfaces.find((s) => s.name === "rules")?.result,
+		"unknown",
+	);
+	assert.equal(
+		check("other").comparison?.surfaces.find((s) => s.name === "rules")?.result,
+		"same",
+	);
+});
+
+test("a local server and a globally disabled counterpart remain distinct in either direction", () => {
+	const cwd = makeTree({ ".git/HEAD": "" });
+	const homeDir = makeTree({
+		".claude.json": JSON.stringify({
+			projects: {
+				[cwd]: {
+					mcpServers: {
+						office: { command: "node", args: ["/nonexistent/SENTINEL.js"] },
+					},
+				},
+			},
+		}),
+		".codex/config.toml":
+			'[mcp_servers.office]\nenabled = false\ncommand = "node"',
+	});
+	const opts = {
+		cwd,
+		homeDir,
+		pathEnv: makeTree({ claude: "", codex: "", node: "" }),
+		runVersion: (/** @type {string} */ path) =>
+			basename(path) === "claude" ? "2.1.346" : "0.177.4",
+		env: {},
+	};
+	const target = runReport({ ...opts, targetId: "claude-code" });
+	assert.deepEqual(
+		target.bootstrap?.surfaces
+			.filter((s) => s.name === "mcp" && s.state === "declared")
+			.map((s) => s.scope),
+		["project"],
+	);
+	for (const reverse of [false, true]) {
+		const report = runReport({
+			...opts,
+			compareIds: reverse ? ["codex", "claude-code"] : ["claude-code", "codex"],
+		});
+		assert.deepEqual(
+			report.comparison?.items.map((i) => [i.name, i.kind]),
+			[["office", reverse ? "disabledFrom" : "disabledTo"]],
+		);
+		assert.equal(
+			report.comparison?.items[0].fromScope,
+			reverse ? "user" : "project",
+		);
+		assert.equal(
+			report.findings.some((f) => f.kind === "dead-path"),
+			true,
+		);
+		assert.doesNotMatch(
+			JSON.stringify(report) + formatPretty(runReport(opts)),
+			/SENTINEL/,
+		);
+	}
 });
