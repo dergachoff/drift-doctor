@@ -38,6 +38,17 @@ read-only and never
 prints secret values; the invoking agent applies the plan and reruns the same
 command to verify it.
 
+## Interactive terminal
+
+Run `drift-doctor --tui` to compare Claude Code and Codex. Start in your
+current folder or pass one or more `--project DIR` options. Use
+`--compare FROM TO` for another pair.
+
+- **R** reads the local history indexes described below. The picker adds folders without selecting them.
+- **↑ ↓** move, **Space** toggles a folder, **A** selects or clears all, and **X** swaps the agents.
+- **Enter** scans the selection. **← →** switch between shared settings and project results. **↑ ↓** reveal the paths behind each difference.
+- **Esc** returns to the picker. **Q** exits and restores the terminal.
+
 ## Switching agents
 
 Compare the current folder and your global settings, list recently used folders,
@@ -57,7 +68,7 @@ once and keeps project-specific changes beside the affected folder. Without
 (`user` means global), kind, and source and destination paths. Use `--since` and
 `--live` separately from explicit project selection.
 
-Only `--recent` reads local history. It streams Claude Code's `history.jsonl`
+Only `--recent` and the picker’s **R** key read local history. It streams Claude Code's `history.jsonl`
 and Codex's `session_index.jsonl`, which can contain prompts and titles.
 It returns existing directories, dates and agent names. Rows without paths
 or valid timestamps are skipped. It never opens conversation transcripts

@@ -272,3 +272,10 @@ test("explicit project selection deduplicates folders and isolates their rules",
 		2,
 	);
 });
+
+test("interactive mode refuses piped input without starting a scan or emitting terminal escapes", () => {
+	const result = runBin(makeTree({}), ["--tui"]);
+	assert.equal(result.status, 2);
+	assert.equal(result.stdout, "");
+	assert.ok(!result.stderr.includes("\x1b"));
+});

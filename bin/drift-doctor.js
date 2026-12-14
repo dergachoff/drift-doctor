@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { buildChanges } from "../lib/changes.js";
-import { readVersion } from "../lib/coverage.js";
+import { compareProjects } from "../lib/projects.js";
 import { recentProjects } from "../lib/recent.js";
 import {
 	addLiveChecks,
@@ -27,12 +27,13 @@ ${dim("  ( ~ ~")}
   (  ${paint("31")("+")}  )  ${paint("1")("drift-doctor")}
    \`---'
 
-usage: drift-doctor [--target CLI | --compare FROM TO] [--since REPORT] [--live] [--pretty] [--help] [--version]
+usage: drift-doctor [--tui] [--target CLI | --compare FROM TO] [--project DIR] [--recent] [--since REPORT] [--live] [--pretty] [--help] [--version]
 
 Read-only wiring diagnostic for multi-CLI coding-agent setups: what each
 CLI would actually load, and what is broken, shadowed, or duplicated.
 JSON report goes to stdout. Exit codes: 0 = no confirmed errors, 1 = confirmed errors, 2 = command error.
 
+  --tui        pick projects and explore differences in a terminal
   --target CLI emit a read-only setup plan for one adapter
   --compare    compare the effective wiring of two adapters
   --project DIR  compare selected folders instead of cwd (repeatable)
@@ -48,6 +49,7 @@ ${dim(`"I diagnose my configs a quarter mile at a time."`)}`;
 
 /** @returns {Promise<number>} exit code */
 async function main() {
+	let interactive = false;
 	let pretty = false;
 	let recent = false;
 	const projects = new Set();
@@ -59,7 +61,8 @@ async function main() {
 	const args = process.argv.slice(2);
 	for (let index = 0; index < args.length; index += 1) {
 		const arg = args[index];
-		if (arg === "--pretty") pretty = true;
+		if (arg === "--tui") interactive = true;
+		else if (arg === "--pretty") pretty = true;
 		else if (arg === "--recent") recent = true;
 		else if (arg === "--project") {
 			const dir = args[++index];
@@ -121,6 +124,21 @@ async function main() {
 	}
 	const home = homedir();
 	const color = wantColor(process.stdout);
+	if (interactive) {
+		if (pretty || live || recent || sincePath || targetId)
+			throw new Error("--tui accepts --compare and --project only");
+		if (!process.stdin.isTTY || !process.stdout.isTTY)
+			throw new Error(
+				"--tui needs an interactive terminal. Use --pretty for text output.",
+			);
+		const { runTui } = await import("../lib/tui.js");
+		return runTui(
+			[...projects],
+			home,
+			compareIds ?? ["claude-code", "codex"],
+			color,
+		);
+	}
 	if (recent) {
 		if (projects.size || targetId || compareIds || sincePath || live)
 			throw new Error(
@@ -145,39 +163,12 @@ async function main() {
 	}
 	if (projects.size && (!compareIds || sincePath || live))
 		throw new Error("--project requires --compare without --since or --live");
-	if (projects.size > 1) {
-		const versions = new Map();
-		const reports = [...projects].map((cwd) =>
-			runReport({
-				cwd,
-				homeDir: home,
-				compareIds,
-				runVersion(path, args, timeout) {
-					const key = JSON.stringify([path, args, timeout]);
-					if (!versions.has(key))
-						versions.set(key, readVersion(path, args, timeout));
-					return versions.get(key);
-				},
-			}),
+	if (projects.size > 1 && compareIds) {
+		const { reports, selected, global } = compareProjects(
+			[...projects],
+			home,
+			compareIds,
 		);
-		const first = reports[0].comparison;
-		if (!first) throw new Error("No comparison available");
-		const seen = reports.map(
-			(r) => new Set(r.comparison?.items.map((i) => JSON.stringify(i))),
-		);
-		const global = first.items.filter(
-			(item) =>
-				item.scope === "user" &&
-				seen.every((set) => set.has(JSON.stringify(item))),
-		);
-		const shared = new Set(global.map((i) => JSON.stringify(i)));
-		const selected = reports.map((r) => ({
-			...r,
-			comparison: r.comparison && {
-				...r.comparison,
-				items: r.comparison.items.filter((i) => !shared.has(JSON.stringify(i))),
-			},
-		}));
 		if (pretty) console.log(formatProjects(selected, global, home, color));
 		else
 			console.log(
