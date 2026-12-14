@@ -1,7 +1,7 @@
 {
 	"name": "drift-doctor",
 	"version": "0.1.0",
-	"description": "Compare coding agent setups across projects and find missing skills, mismatched MCP servers, hooks, and instruction files.",
+	"description": "Compare Claude Code, Codex, OpenCode and other coding agents. Diagnose missing skills, MCP drift, hooks and conflicting AGENTS.md instructions.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
@@ -33,5 +33,22 @@
 		"@biomejs/biome": "2.5.6",
 		"@types/node": "26.1.2",
 		"typescript": "7.0.2"
-	}
+	},
+	"homepage": "https://github.com/dergachoff/drift-doctor#readme",
+	"keywords": [
+		"claude-code",
+		"codex",
+		"opencode",
+		"agent-skills",
+		"mcp",
+		"agents-md",
+		"ai-coding-agents",
+		"cli",
+		"developer-tools",
+		"configuration",
+		"terminal-ui",
+		"nodejs",
+		"cursor",
+		"github-copilot"
+	]
 }

@@ -1,6 +1,18 @@
 # drift-doctor
 
-**See what changes when you switch coding agents.** Compare the settings you already have, across one project or several. No config migration, account, or background service required.
+[![CI](https://github.com/dergachoff/drift-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/dergachoff/drift-doctor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dergachoff/drift-doctor?color=16877a)](https://github.com/dergachoff/drift-doctor/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/dergachoff/drift-doctor/blob/main/LICENSE)
+
+**Find out what you’ll lose when you switch coding agents.** Compare Claude Code, Codex, OpenCode and other agents across your projects. See which skills are missing, which instructions win, and where MCP servers and hooks differ.
+
+Run from a project with Node.js 20 or newer. No migration, account or background service required.
+
+```sh
+npx github:dergachoff/drift-doctor#v0.1.0 --tui
+```
+
+### Example · switching from Claude Code to Codex
 
 ```text
    ──     ▄██████▄      D R I F T  /  D O C T O R
@@ -20,29 +32,31 @@ Global
     MCP     legacy
 ```
 
-In this example, both agents have a release skill, but the two manifests differ. Both register a pre-tool hook, but the declarations differ too. Check those first. The disabled server may be intentional.
+Both agents have a `release` skill, but their instructions differ. The `PreToolUse` event exists in both, yet the handlers differ too. Review those before deploying. The disabled server may be intentional.
 
-## Try it
+## Quick start
 
-Requires **Node.js 20+**. No build step or runtime dependencies.
-
-From a checkout, use the script directly or install the local package to get the `drift-doctor` command.
+For repeated use, install the tagged release once.
 
 ```sh
-node bin/drift-doctor.js --help
-npm install -g .
+npm install -g github:dergachoff/drift-doctor#v0.1.0
 ```
 
-Then run it from the project where you work.
+| What do you want to do? | Command |
+|-|-|
+| Check the current folder and global setup | `drift-doctor` |
+| Compare two agents | `drift-doctor --compare claude codex` |
+| Pick projects and inspect differences | `drift-doctor --tui` |
+| Plan a new agent setup | `drift-doctor --target codex` |
+| Get structured evidence for a coding agent | `drift-doctor --compare claude codex --json` |
 
-```sh
-drift-doctor                         # Check the current folder and global setup
-drift-doctor --compare claude codex  # Compare only these two agents
-drift-doctor --tui                   # Explore differences interactively
-drift-doctor --target codex          # Plan how to set up Codex
-```
+Use executable names like `claude` or adapter IDs like `claude-code`. The first agent is the one you are leaving. Comparisons check just the requested pair. Run the general diagnostic for other agents and skill locks.
 
-Use an executable name like `claude` or the adapter ID `claude-code`. The first agent is the one you are leaving. A difference is a reason to inspect a setting, not an instruction to copy it.
+### Supported agents
+
+There are **25 adapters**. Coverage varies by agent and version. Check the report for the exact features verified on your machine.
+
+Claude Code · Codex · OpenCode · Cursor CLI · GitHub Copilot CLI · VS Code Agent · Gemini CLI · OMP · Pi · Cline CLI · Kiro CLI · Qwen Code · Kilo Code · Goose · Crush · Continue CLI · Devin CLI · Devin Desktop · Kimi Code · Command Code · Aider · ZCode · Letta Code · DeepSeek Harness · Antigravity CLI
 
 ## Pick projects
 
@@ -79,13 +93,13 @@ The report distinguishes confirmed errors, advisory findings and incomplete cove
 
 ### Coverage and limits
 
-See the [adapter table](lib/data/clis.json) for the supported agents, sources and exact versions. Newer releases use the latest checked behavior and are marked `assumed`. Unverified older versions stay unknown. An unavailable agent blocks comparison.
+See the [adapter table](https://github.com/dergachoff/drift-doctor/blob/main/lib/data/clis.json) for the supported agents, sources and exact versions. Newer releases use the latest checked behavior and are marked `assumed`. Unverified older versions stay unknown. An unavailable agent blocks comparison.
 
 Claude Code local MCP entries are matched by exact folder. Codex MCP discovery reads named TOML server tables in user and selected-folder configs. Unsupported syntax can leave the result unknown. Instruction limits use file sizes and readable top-level overrides. Plugin tools, managed policy, trusted parent settings, imports and alternate instruction modes can change what actually loads. Skill comparisons cover manifests, not every companion file.
 
 ## Agents and automation
 
-Terminal output is human-readable. Pipes and redirected files get JSON. Pass `--json` to force structured output in any terminal, or `--pretty` to force text. [SKILL.md](SKILL.md) describes how to use reports from a coding agent.
+Terminal output is human-readable. Pipes and redirected files get JSON. Pass `--json` to force structured output in any terminal, or `--pretty` to force text. [SKILL.md](https://github.com/dergachoff/drift-doctor/blob/main/SKILL.md) describes how to use reports from a coding agent.
 
 ```sh
 drift-doctor --compare claude codex --json
@@ -125,10 +139,14 @@ Only `--recent` and **R** read Claude Code’s `history.jsonl` and Codex’s `se
 
 `--live` explicitly checks locked skills against public GitHub sources. It makes unauthenticated network requests. Private or unsupported sources remain unknown.
 
+## Reporting a missed difference
+
+[Open an issue](https://github.com/dergachoff/drift-doctor/issues/new) with your OS, agent versions, command, expected result and the smallest example that reproduces the problem. Replace real paths, server URLs and credentials with examples. Avoid posting raw configuration files or full reports.
+
 ## Contributing
 
-Install Git for the integration tests. Run `npm ci`, then `npm test`, `npm run lint` and `npm run typecheck`. Tests use Node’s built-in test runner.
+Run from a checkout with `node bin/drift-doctor.js --help`. There is no build step and no runtime dependency outside Node.js. Install Git for the integration tests. Run `npm ci`, then `npm test`, `npm run lint` and `npm run typecheck`. Tests use Node’s built-in test runner.
 
-Add CLI behavior to [the data table](lib/data/clis.json) with a source URL, verified date and [coverage fixture](test/fixtures/adapters.json). Preserve older exact versions in `variants`. Use `npm run releases` to find candidates and `npm run adapter-diff -- <adapter-id> <target-ref>` to compare pinned GitHub sources. Inspect the actual behavior before updating a version.
+Add CLI behavior to [the data table](https://github.com/dergachoff/drift-doctor/blob/main/lib/data/clis.json) with a source URL, verified date and [coverage fixture](https://github.com/dergachoff/drift-doctor/blob/main/test/fixtures/adapters.json). Preserve older exact versions in `variants`. Use `npm run releases` to find candidates and `npm run adapter-diff -- <adapter-id> <target-ref>` to compare pinned GitHub sources. Inspect the actual behavior before updating a version.
 
-[MIT license](LICENSE)
+[MIT license](https://github.com/dergachoff/drift-doctor/blob/main/LICENSE)
