@@ -4,9 +4,10 @@ import { chmodSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { makeTree } from "./helpers.js";
 
-const BIN = new URL("../bin/drift-doctor.js", import.meta.url).pathname;
+const BIN = fileURLToPath(new URL("../bin/drift-doctor.js", import.meta.url));
 const EMPTY_HOME = join(tmpdir(), "drift-doctor-no-such-home");
 const windows = process.platform === "win32";
 const CLI_PATH = makeTree(

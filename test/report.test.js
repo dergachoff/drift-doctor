@@ -337,6 +337,7 @@ test("Devin Desktop reports legacy Windsurf state that needs migration", () => {
 		cwd,
 		homeDir,
 		pathEnv,
+		platform: "darwin",
 		runVersion: () => "1.126.0\nbuild-id\narm64",
 		env: {},
 	});
@@ -373,6 +374,7 @@ test("Devin Desktop suppresses migration findings when current state exists", ()
 		cwd,
 		homeDir,
 		pathEnv: makeTree({ "devin-desktop": "" }),
+		platform: "darwin",
 		runVersion: () => "1.126.0\nbuild-id\narm64",
 		env: {},
 	});
