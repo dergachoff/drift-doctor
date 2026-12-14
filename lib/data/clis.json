@@ -2,37 +2,111 @@
 	{
 		"id": "opencode",
 		"name": "opencode",
-		"verified": "2026-07-30",
+		"verified": "2026-12-14",
 		"sources": [
 			"https://opencode.ai/docs/rules/",
 			"https://opencode.ai/docs/mcp-servers/",
-			"https://opencode.ai/docs/cli/"
+			"https://opencode.ai/docs/cli/",
+			"https://opencode.ai/docs/skills/",
+			"https://www.npmjs.com/package/opencode-ai/v/1.19.6",
+			"https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/session/instruction.ts",
+			"https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/skill/index.ts",
+			"https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/config/paths.ts",
+			"https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/config/v2-compat.ts",
+			"https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/config/config.ts"
 		],
 		"detect": {
 			"commands": ["opencode"],
 			"versionArgs": ["--version"],
-			"verifiedVersion": "1.18.9"
+			"verifiedVersion": "1.19.6"
 		},
 		"mcp": [
 			{
 				"scope": "project",
 				"path": "opencode.json",
 				"serversKey": "mcp",
-				"commandStyle": "array"
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc",
+				"walkUp": true
+			},
+			{
+				"scope": "project",
+				"path": "opencode.jsonc",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc",
+				"walkUp": true
+			},
+			{
+				"scope": "project",
+				"path": ".opencode/opencode.json",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc",
+				"walkUp": true
+			},
+			{
+				"scope": "project",
+				"path": ".opencode/opencode.jsonc",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc",
+				"walkUp": true
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/opencode/config.json",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc"
 			},
 			{
 				"scope": "user",
 				"path": "~/.config/opencode/opencode.json",
 				"serversKey": "mcp",
-				"commandStyle": "array"
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc"
+			},
+			{
+				"scope": "user",
+				"path": "~/.config/opencode/opencode.jsonc",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc"
+			},
+			{
+				"scope": "user",
+				"path": "~/.opencode/opencode.json",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc"
+			},
+			{
+				"scope": "user",
+				"path": "~/.opencode/opencode.jsonc",
+				"serversKey": "mcp",
+				"commandStyle": "array",
+				"disabledKey": "disabled",
+				"format": "jsonc"
 			}
 		],
 		"rules": [
 			{
 				"scope": "project",
-				"filenames": ["AGENTS.md", "CLAUDE.md"],
-				"walkUp": { "limit": "unknown", "mode": "nearest" },
-				"notes": "Both present: only AGENTS.md is used. Docs state traversal up from cwd but do not pin where it stops. CLAUDE.md fallback and ~/.claude loading are disabled by OPENCODE_DISABLE_CLAUDE_CODE=1."
+				"filenames": ["AGENTS.md", "CLAUDE.md", "CONTEXT.md"],
+				"walkUp": {
+					"limit": "git-root",
+					"mode": "filename-major"
+				},
+				"notes": "Default filename priority across the worktree. Custom instructions and opt-out flags are not resolved."
 			},
 			{
 				"scope": "user",
@@ -43,8 +117,152 @@
 				"scope": "user",
 				"filenames": ["CLAUDE.md"],
 				"baseDir": "~/.claude",
-				"onlyWhen": { "absent": ["~/.config/opencode/AGENTS.md"] },
+				"onlyWhen": {
+					"absent": ["~/.config/opencode/AGENTS.md"]
+				},
 				"notes": "Used only when no ~/.config/opencode/AGENTS.md exists; disabled by OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1."
+			}
+		],
+		"mcpTable": {
+			"group": "servers",
+			"settings": {
+				"timeout": ["startup", "catalog", "execution"]
+			},
+			"discriminators": ["type", "enabled"]
+		},
+		"skills": {
+			"nestedManifests": true,
+			"surface": "skills-local",
+			"locations": [
+				{
+					"scope": "project",
+					"path": ".opencode/skills",
+					"recursive": true,
+					"walkUp": true
+				},
+				{
+					"scope": "project",
+					"path": ".opencode/skill",
+					"recursive": true,
+					"walkUp": true
+				},
+				{
+					"scope": "project",
+					"path": ".claude/skills",
+					"recursive": true,
+					"walkUp": true
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills",
+					"recursive": true,
+					"walkUp": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.config/opencode/skills",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.config/opencode/skill",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.opencode/skills",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.opencode/skill",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.claude/skills",
+					"recursive": true
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills",
+					"recursive": true
+				}
+			]
+		},
+		"unknownConfigs": [
+			{
+				"surface": "skills-extra",
+				"locations": [
+					{
+						"scope": "project",
+						"path": "opencode.json"
+					}
+				],
+				"reason": "Extra skill paths, downloads, opt-out flags and runtime overrides are not resolved."
+			},
+			{
+				"surface": "mcp-extra",
+				"locations": [
+					{
+						"scope": "project",
+						"path": "opencode.json"
+					}
+				],
+				"reason": "The inventory compares file declarations. Merging across files, remote policy and custom config directories are not resolved."
+			}
+		],
+		"variants": [
+			{
+				"version": "1.18.9",
+				"verified": "2026-07-30",
+				"sources": [
+					"https://opencode.ai/docs/rules/",
+					"https://opencode.ai/docs/mcp-servers/",
+					"https://opencode.ai/docs/cli/"
+				],
+				"rules": [
+					{
+						"scope": "project",
+						"filenames": ["AGENTS.md", "CLAUDE.md"],
+						"walkUp": {
+							"limit": "unknown",
+							"mode": "nearest"
+						},
+						"notes": "Both present: only AGENTS.md is used. Docs state traversal up from cwd but do not pin where it stops. CLAUDE.md fallback and ~/.claude loading are disabled by OPENCODE_DISABLE_CLAUDE_CODE=1."
+					},
+					{
+						"scope": "user",
+						"filenames": ["AGENTS.md"],
+						"baseDir": "~/.config/opencode"
+					},
+					{
+						"scope": "user",
+						"filenames": ["CLAUDE.md"],
+						"baseDir": "~/.claude",
+						"onlyWhen": {
+							"absent": ["~/.config/opencode/AGENTS.md"]
+						},
+						"notes": "Used only when no ~/.config/opencode/AGENTS.md exists; disabled by OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1."
+					}
+				],
+				"mcp": [
+					{
+						"scope": "project",
+						"path": "opencode.json",
+						"serversKey": "mcp",
+						"commandStyle": "array"
+					},
+					{
+						"scope": "user",
+						"path": "~/.config/opencode/opencode.json",
+						"serversKey": "mcp",
+						"commandStyle": "array"
+					}
+				],
+				"skills": null,
+				"unknownConfigs": null,
+				"mcpTable": null
 			}
 		]
 	},
@@ -729,17 +947,18 @@
 	{
 		"id": "omp",
 		"name": "OMP",
-		"verified": "2026-07-30",
+		"verified": "2026-12-14",
 		"sources": [
-			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/package.json",
-			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/discovery/builtin.ts",
-			"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/discovery/agents-md.ts",
-			"https://github.com/can1357/oh-my-pi/blob/main/packages/utils/src/dirs.ts"
+			"https://github.com/can1357/oh-my-pi/blob/06aecdd51f07e689e970ceaa180abe2be0c14bbb/packages/coding-agent/package.json",
+			"https://github.com/can1357/oh-my-pi/blob/06aecdd51f07e689e970ceaa180abe2be0c14bbb/packages/coding-agent/src/discovery/builtin.ts",
+			"https://github.com/can1357/oh-my-pi/blob/06aecdd51f07e689e970ceaa180abe2be0c14bbb/packages/coding-agent/src/discovery/agents-md.ts",
+			"https://github.com/can1357/oh-my-pi/blob/06aecdd51f07e689e970ceaa180abe2be0c14bbb/packages/utils/src/dirs.ts",
+			"https://www.npmjs.com/package/@oh-my-pi/pi-coding-agent/v/17.2.15"
 		],
 		"detect": {
 			"commands": ["omp"],
 			"versionArgs": ["--version"],
-			"verifiedVersion": "17.2.0"
+			"verifiedVersion": "17.2.15"
 		},
 		"configHome": {
 			"env": "PI_CODING_AGENT_DIR",
@@ -806,8 +1025,11 @@
 			{
 				"scope": "project",
 				"filenames": ["AGENTS.md"],
-				"walkUp": { "limit": "git-root", "mode": "concatenate" },
-				"notes": "Standalone AGENTS.md files are checked. Project .omp context and rules directories plus imported providers remain unknown."
+				"walkUp": {
+					"limit": "workspace-home",
+					"mode": "concatenate"
+				},
+				"notes": "Standalone AGENTS.md only. Repositories under home inherit workspace instructions up to, but excluding, home. Hidden directories are skipped."
 			},
 			{
 				"scope": "user",
@@ -815,6 +1037,49 @@
 				"coLoad": true,
 				"skipEmpty": true,
 				"baseDir": "~/.omp/agent"
+			}
+		],
+		"unknownConfigs": [
+			{
+				"surface": "rules-extra",
+				"locations": [
+					{
+						"scope": "project",
+						"path": ".omp"
+					}
+				],
+				"reason": "Provider imports and .omp context files are not resolved."
+			}
+		],
+		"variants": [
+			{
+				"version": "17.2.0",
+				"verified": "2026-07-30",
+				"sources": [
+					"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/package.json",
+					"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/discovery/builtin.ts",
+					"https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/discovery/agents-md.ts",
+					"https://github.com/can1357/oh-my-pi/blob/main/packages/utils/src/dirs.ts"
+				],
+				"rules": [
+					{
+						"scope": "project",
+						"filenames": ["AGENTS.md"],
+						"walkUp": {
+							"limit": "git-root",
+							"mode": "concatenate"
+						},
+						"notes": "Standalone AGENTS.md files are checked. Project .omp context and rules directories plus imported providers remain unknown."
+					},
+					{
+						"scope": "user",
+						"filenames": ["AGENTS.md", "RULES.md"],
+						"coLoad": true,
+						"skipEmpty": true,
+						"baseDir": "~/.omp/agent"
+					}
+				],
+				"unknownConfigs": null
 			}
 		]
 	},
@@ -1139,19 +1404,24 @@
 	{
 		"id": "vscode",
 		"name": "VS Code Agent",
-		"verified": "2026-07-30",
+		"verified": "2026-12-14",
 		"sources": [
-			"https://github.com/microsoft/vscode/releases/tag/1.131.0",
+			"https://github.com/microsoft/vscode/releases/tag/1.150.0",
 			"https://code.visualstudio.com/docs/agent-customization/overview",
 			"https://code.visualstudio.com/docs/agent-customization/custom-instructions",
 			"https://code.visualstudio.com/docs/agent-customization/agent-skills",
 			"https://code.visualstudio.com/docs/agent-customization/hooks",
-			"https://code.visualstudio.com/docs/agent-customization/mcp-servers"
+			"https://code.visualstudio.com/docs/agent-customization/mcp-servers",
+			"https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/common/promptSyntax/hookTypes.ts",
+			"https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts",
+			"https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts",
+			"https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/common/promptSyntax/hookClaudeCompat.ts",
+			"https://github.com/microsoft/vscode/blob/c1c08d4bc39acf595a956a93846b9cd257d466af/src/vs/workbench/contrib/chat/common/promptSyntax/hookCopilotCliCompat.ts"
 		],
 		"detect": {
 			"commands": ["code"],
 			"versionArgs": ["--version"],
-			"verifiedVersion": "1.131.0"
+			"verifiedVersion": "1.150.0"
 		},
 		"ruleSurface": "rules-root-files",
 		"mcpSurface": "mcp-root-files",
@@ -1170,31 +1440,22 @@
 			"surface": "hooks-json",
 			"docsUrl": "https://code.visualstudio.com/docs/agent-customization/hooks",
 			"commandKeys": {
-				"darwin": ["osx", "command"],
-				"linux": ["linux", "command"],
-				"win32": ["windows", "command"]
+				"darwin": ["osx", "bash", "command"],
+				"linux": ["linux", "bash", "command"],
+				"win32": ["windows", "powershell", "command"]
 			},
 			"events": [
 				"SessionStart",
+				"SessionEnd",
 				"UserPromptSubmit",
+				"UserPromptTransformed",
 				"PreToolUse",
 				"PostToolUse",
-				"PostToolUseFailure",
-				"PermissionRequest",
 				"PreCompact",
 				"SubagentStart",
 				"SubagentStop",
-				"SessionEnd",
-				"Notification",
 				"Stop",
-				"sessionStart",
-				"userPromptSubmitted",
-				"preToolUse",
-				"postToolUse",
-				"preCompact",
-				"subagentStart",
-				"subagentStop",
-				"agentStop"
+				"ErrorOccurred"
 			],
 			"locations": [
 				{
@@ -1202,7 +1463,20 @@
 					"path": ".github/hooks",
 					"root": "git-root",
 					"directory": true,
-					"hooksKey": "hooks"
+					"hooksKey": "hooks",
+					"aliases": {
+						"sessionStart": "SessionStart",
+						"sessionEnd": "SessionEnd",
+						"userPromptSubmitted": "UserPromptSubmit",
+						"userPromptTransformed": "UserPromptTransformed",
+						"preToolUse": "PreToolUse",
+						"postToolUse": "PostToolUse",
+						"preCompact": "PreCompact",
+						"subagentStart": "SubagentStart",
+						"subagentStop": "SubagentStop",
+						"agentStop": "Stop",
+						"errorOccurred": "ErrorOccurred"
+					}
 				},
 				{
 					"scope": "project",
@@ -1210,7 +1484,8 @@
 					"root": "git-root",
 					"hooksKey": "hooks",
 					"shape": "event-matchers",
-					"ignoreUnknownEvents": true
+					"ignoreUnknownEvents": true,
+					"disabledKey": "disableAllHooks"
 				},
 				{
 					"scope": "project",
@@ -1218,33 +1493,67 @@
 					"root": "git-root",
 					"hooksKey": "hooks",
 					"shape": "event-matchers",
-					"ignoreUnknownEvents": true
+					"ignoreUnknownEvents": true,
+					"disabledKey": "disableAllHooks"
 				},
 				{
 					"scope": "user",
 					"path": "~/.copilot/hooks",
 					"directory": true,
-					"hooksKey": "hooks"
+					"hooksKey": "hooks",
+					"aliases": {
+						"sessionStart": "SessionStart",
+						"sessionEnd": "SessionEnd",
+						"userPromptSubmitted": "UserPromptSubmit",
+						"userPromptTransformed": "UserPromptTransformed",
+						"preToolUse": "PreToolUse",
+						"postToolUse": "PostToolUse",
+						"preCompact": "PreCompact",
+						"subagentStart": "SubagentStart",
+						"subagentStop": "SubagentStop",
+						"agentStop": "Stop",
+						"errorOccurred": "ErrorOccurred"
+					}
 				},
 				{
 					"scope": "user",
 					"path": "~/.claude/settings.json",
 					"hooksKey": "hooks",
 					"shape": "event-matchers",
-					"ignoreUnknownEvents": true
+					"ignoreUnknownEvents": true,
+					"disabledKey": "disableAllHooks"
 				}
-			]
+			],
+			"mixedCommands": true
 		},
 		"skills": {
 			"surface": "skills-local",
 			"requireDescription": true,
 			"locations": [
-				{ "scope": "project", "path": ".github/skills" },
-				{ "scope": "project", "path": ".claude/skills" },
-				{ "scope": "project", "path": ".agents/skills" },
-				{ "scope": "user", "path": "~/.copilot/skills" },
-				{ "scope": "user", "path": "~/.claude/skills" },
-				{ "scope": "user", "path": "~/.agents/skills" }
+				{
+					"scope": "project",
+					"path": ".github/skills"
+				},
+				{
+					"scope": "project",
+					"path": ".claude/skills"
+				},
+				{
+					"scope": "project",
+					"path": ".agents/skills"
+				},
+				{
+					"scope": "user",
+					"path": "~/.copilot/skills"
+				},
+				{
+					"scope": "user",
+					"path": "~/.claude/skills"
+				},
+				{
+					"scope": "user",
+					"path": "~/.agents/skills"
+				}
 			],
 			"notes": "Standard local roots are checked; custom chat.agentSkillsLocations and remote profiles remain unknown."
 		},
@@ -1253,11 +1562,114 @@
 				"scope": "project",
 				"filenames": ["AGENTS.md", ".github/copilot-instructions.md"],
 				"coLoad": true,
-				"walkUp": { "limit": "git-root", "mode": "root" },
+				"walkUp": {
+					"limit": "git-root",
+					"mode": "root"
+				},
 				"notes": "Root always-on files are checked. Recursive AGENTS.md, path-scoped .instructions.md files, Claude compatibility, user profiles, and organization instructions remain unknown or setting-dependent."
 			}
 		],
 		"variants": [
+			{
+				"version": "1.131.0",
+				"verified": "2026-07-30",
+				"sources": [
+					"https://github.com/microsoft/vscode/releases/tag/1.131.0",
+					"https://code.visualstudio.com/docs/agent-customization/overview",
+					"https://code.visualstudio.com/docs/agent-customization/custom-instructions",
+					"https://code.visualstudio.com/docs/agent-customization/agent-skills",
+					"https://code.visualstudio.com/docs/agent-customization/hooks",
+					"https://code.visualstudio.com/docs/agent-customization/mcp-servers"
+				],
+				"hooks": {
+					"shape": "commands",
+					"surface": "hooks-json",
+					"docsUrl": "https://code.visualstudio.com/docs/agent-customization/hooks",
+					"commandKeys": {
+						"darwin": ["osx", "command"],
+						"linux": ["linux", "command"],
+						"win32": ["windows", "command"]
+					},
+					"events": [
+						"SessionStart",
+						"UserPromptSubmit",
+						"PreToolUse",
+						"PostToolUse",
+						"PostToolUseFailure",
+						"PermissionRequest",
+						"PreCompact",
+						"SubagentStart",
+						"SubagentStop",
+						"SessionEnd",
+						"Notification",
+						"Stop",
+						"sessionStart",
+						"userPromptSubmitted",
+						"preToolUse",
+						"postToolUse",
+						"preCompact",
+						"subagentStart",
+						"subagentStop",
+						"agentStop"
+					],
+					"locations": [
+						{
+							"scope": "project",
+							"path": ".github/hooks",
+							"root": "git-root",
+							"directory": true,
+							"hooksKey": "hooks"
+						},
+						{
+							"scope": "project",
+							"path": ".claude/settings.json",
+							"root": "git-root",
+							"hooksKey": "hooks",
+							"shape": "event-matchers",
+							"ignoreUnknownEvents": true
+						},
+						{
+							"scope": "project",
+							"path": ".claude/settings.local.json",
+							"root": "git-root",
+							"hooksKey": "hooks",
+							"shape": "event-matchers",
+							"ignoreUnknownEvents": true
+						},
+						{
+							"scope": "user",
+							"path": "~/.copilot/hooks",
+							"directory": true,
+							"hooksKey": "hooks"
+						},
+						{
+							"scope": "user",
+							"path": "~/.claude/settings.json",
+							"hooksKey": "hooks",
+							"shape": "event-matchers",
+							"ignoreUnknownEvents": true
+						}
+					]
+				},
+				"unknownConfigs": null
+			},
+			{
+				"version": "1.148.0",
+				"verified": "2026-12-14",
+				"sources": [
+					"https://github.com/microsoft/vscode/releases/tag/1.148.0",
+					"https://code.visualstudio.com/docs/agent-customization/overview",
+					"https://code.visualstudio.com/docs/agent-customization/custom-instructions",
+					"https://code.visualstudio.com/docs/agent-customization/agent-skills",
+					"https://code.visualstudio.com/docs/agent-customization/hooks",
+					"https://code.visualstudio.com/docs/agent-customization/mcp-servers",
+					"https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/src/vs/workbench/contrib/chat/common/promptSyntax/hookTypes.ts",
+					"https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/src/vs/workbench/contrib/chat/common/promptSyntax/hookSchema.ts",
+					"https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/src/vs/workbench/contrib/chat/common/promptSyntax/hookCompatibility.ts",
+					"https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/src/vs/workbench/contrib/chat/common/promptSyntax/hookClaudeCompat.ts",
+					"https://github.com/microsoft/vscode/blob/661626d0e72f97806550790a98fb87116c9db825/src/vs/workbench/contrib/chat/common/promptSyntax/hookCopilotCliCompat.ts"
+				]
+			},
 			{
 				"version": "1.130.0",
 				"verified": "2026-07-30",
@@ -1268,7 +1680,90 @@
 					"https://code.visualstudio.com/docs/agent-customization/agent-skills",
 					"https://code.visualstudio.com/docs/agent-customization/hooks",
 					"https://code.visualstudio.com/docs/agent-customization/mcp-servers"
-				]
+				],
+				"hooks": {
+					"shape": "commands",
+					"surface": "hooks-json",
+					"docsUrl": "https://code.visualstudio.com/docs/agent-customization/hooks",
+					"commandKeys": {
+						"darwin": ["osx", "command"],
+						"linux": ["linux", "command"],
+						"win32": ["windows", "command"]
+					},
+					"events": [
+						"SessionStart",
+						"UserPromptSubmit",
+						"PreToolUse",
+						"PostToolUse",
+						"PostToolUseFailure",
+						"PermissionRequest",
+						"PreCompact",
+						"SubagentStart",
+						"SubagentStop",
+						"SessionEnd",
+						"Notification",
+						"Stop",
+						"sessionStart",
+						"userPromptSubmitted",
+						"preToolUse",
+						"postToolUse",
+						"preCompact",
+						"subagentStart",
+						"subagentStop",
+						"agentStop"
+					],
+					"locations": [
+						{
+							"scope": "project",
+							"path": ".github/hooks",
+							"root": "git-root",
+							"directory": true,
+							"hooksKey": "hooks"
+						},
+						{
+							"scope": "project",
+							"path": ".claude/settings.json",
+							"root": "git-root",
+							"hooksKey": "hooks",
+							"shape": "event-matchers",
+							"ignoreUnknownEvents": true
+						},
+						{
+							"scope": "project",
+							"path": ".claude/settings.local.json",
+							"root": "git-root",
+							"hooksKey": "hooks",
+							"shape": "event-matchers",
+							"ignoreUnknownEvents": true
+						},
+						{
+							"scope": "user",
+							"path": "~/.copilot/hooks",
+							"directory": true,
+							"hooksKey": "hooks"
+						},
+						{
+							"scope": "user",
+							"path": "~/.claude/settings.json",
+							"hooksKey": "hooks",
+							"shape": "event-matchers",
+							"ignoreUnknownEvents": true
+						}
+					]
+				},
+				"unknownConfigs": null
+			}
+		],
+		"unknownConfigs": [
+			{
+				"surface": "hooks-host",
+				"locations": [
+					{
+						"scope": "project",
+						"path": ".github/hooks"
+					}
+				],
+				"reason": "Only local VS Code hook file parsing is checked. Copilot agent-host events and runtime selection are not resolved."
 			}
 		]
 	},

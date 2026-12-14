@@ -7,6 +7,7 @@ const URL_RE = /^https?:\/\//;
 const WALK_UP_LIMITS = new Set([
 	"git-root",
 	"git-parent",
+	"workspace-home",
 	"fs-root",
 	"unknown",
 ]);

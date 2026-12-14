@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import test from "node:test";
-import { checkHooks } from "../lib/checks/hooks.js";
+import { checkHooks, inspectHooks } from "../lib/checks/hooks.js";
 import { resolveLoadPaths } from "../lib/checks/load-paths.js";
+import { inspectMcp } from "../lib/checks/mcp.js";
+import { checkShadowing } from "../lib/checks/shadowing.js";
+import { inspectSkills } from "../lib/checks/skills.js";
 import { loadClis, resolveCliVersion } from "../lib/data/clis.js";
 import { makeTree } from "./helpers.js";
 
@@ -140,4 +143,168 @@ test("Claude defaults to AGENTS files only when the whole project walk lacks Cla
 		[join(homeDir, "other/.claude/CLAUDE.md"), true],
 		[join(homeDir, "other/app/AGENTS.md"), false],
 	]);
+});
+
+test("OpenCode chooses a filename across the worktree and reads nested local skills", () => {
+	const homeDir = makeTree({
+		"repo/.git/HEAD": "",
+		"repo/AGENTS.md": "root",
+		"repo/app/CLAUDE.md": "nearer",
+		"repo/app/CONTEXT.md": "legacy",
+		"repo/.opencode/skills/group/SKILL.md": "---\nname: group\n---",
+		"repo/.opencode/skills/group/review/SKILL.md": "---\nname: review\n---",
+		"repo/app/.agents/skills/lint/SKILL.md": "---\nname: lint\n---",
+		".claude/skills/docs/SKILL.md": "---\nname: docs\n---",
+	});
+	const cwd = join(homeDir, "repo/app");
+	const paths = (/** @type {string} */ version) =>
+		resolveLoadPaths({
+			cwd,
+			homeDir,
+			clis: [adapter("opencode", version)],
+		}).flatMap((r) => r.files.filter((f) => f.loads).map((f) => f.path));
+	assert.deepEqual(paths("1.19.6"), [join(homeDir, "repo/AGENTS.md")]);
+	assert.deepEqual(paths("1.18.9"), [join(cwd, "CLAUDE.md")]);
+	assert.deepEqual(
+		checkShadowing({
+			projectDirs: [cwd, join(homeDir, "repo")],
+			homeDir,
+			clis: [adapter("opencode", "1.19.6")],
+		}),
+		[],
+	);
+	const result = inspectSkills({
+		cwd,
+		homeDir,
+		clis: [adapter("opencode", "1.19.6")],
+	});
+	assert.deepEqual(result.skills.map((s) => [s.name, s.scope]).sort(), [
+		["docs", "user"],
+		["group", "project"],
+		["lint", "project"],
+		["review", "project"],
+	]);
+});
+
+test("OpenCode distinguishes MCP envelopes, timeout settings, and literal server names", () => {
+	const cwd = makeTree({
+		".git/HEAD": "",
+		"opencode.jsonc": JSON.stringify({
+			mcp: {
+				timeout: { catalog: 2000 },
+				same: { type: "local", command: ["node"] },
+				servers: {
+					same: { type: "local", command: ["wrong"] },
+					timeout: { type: "local", command: ["node"] },
+					off: { type: "local", command: ["missing"], disabled: true },
+					nested: { type: "local", command: ["node"] },
+				},
+			},
+		}),
+		".opencode/opencode.json": JSON.stringify({
+			mcp: {
+				servers: { type: "local", command: ["node"] },
+				timeout: { type: "local", command: ["node"] },
+			},
+		}),
+	});
+	const result = inspectMcp({
+		cwd,
+		homeDir: makeTree({}),
+		pathEnv: makeTree({ node: "" }),
+		clis: [adapter("opencode", "1.19.6")],
+	});
+	assert.deepEqual(result.findings, []);
+	assert.deepEqual(result.servers.map((s) => s.name).sort(), [
+		"nested",
+		"same",
+		"servers",
+		"timeout",
+		"timeout",
+	]);
+	assert.equal(
+		result.servers.find((s) => s.name === "nested")?.evidence.pointer,
+		"/mcp/servers/nested",
+	);
+	assert.deepEqual(
+		result.disabled.map((s) => s.name),
+		["off"],
+	);
+});
+
+test("OMP includes workspace rules above a repo, stopping before home and skipping hidden directories", () => {
+	const homeDir = makeTree({
+		"AGENTS.md": "personal",
+		"work/AGENTS.md": "workspace",
+		"work/.hidden/AGENTS.md": "ignored",
+		"work/.hidden/repo/.git/HEAD": "",
+		"work/.hidden/repo/AGENTS.md": "repo",
+	});
+	const cwd = join(homeDir, "work/.hidden/repo");
+	const paths = (/** @type {string} */ version, home = homeDir) =>
+		resolveLoadPaths({
+			cwd,
+			homeDir: home,
+			clis: [adapter("omp", version)],
+		}).flatMap((r) => r.files.map((f) => f.path));
+	const repo = join(cwd, "AGENTS.md");
+	assert.deepEqual(paths("17.2.15"), [join(homeDir, "work/AGENTS.md"), repo]);
+	assert.deepEqual(paths("17.2.0"), [repo]);
+	assert.deepEqual(paths("17.2.15", makeTree({})), [repo]);
+});
+
+test("VS Code maps native aliases and respects the Claude hook file disable flag", () => {
+	const cwd = makeTree({
+		".git/HEAD": "",
+		".github/hooks/main.json": JSON.stringify({
+			hooks: {
+				userPromptTransformed: [{ command: "node ./missing.js" }],
+				Stop: [{ command: "node ./superseded.js" }],
+				agentStop: [
+					{
+						hooks: [
+							{ command: "node ./stop.js", osx: "", windows: "", linux: "" },
+							{ type: "prompt", command: "node ./ignored.js" },
+						],
+					},
+				],
+			},
+		}),
+		".claude/settings.json": JSON.stringify({
+			disableAllHooks: true,
+			hooks: {
+				SessionStart: [
+					{ hooks: [{ type: "command", command: "node ./ignored.js" }] },
+				],
+			},
+		}),
+		".claude/settings.local.json": JSON.stringify({
+			hooks: {
+				agentStop: [{ command: "node ./ignored.js" }],
+				ErrorOccurred: [{ command: "node ./error.js" }],
+			},
+		}),
+	});
+	for (const version of ["1.148.0", "1.150.0"]) {
+		const result = inspectHooks({
+			cwd,
+			homeDir: makeTree({}),
+			pathEnv: makeTree({ node: "" }),
+			clis: [adapter("vscode", version)],
+		});
+		assert.deepEqual(result.events.map((e) => e.event).sort(), [
+			"ErrorOccurred",
+			"Stop",
+			"UserPromptTransformed",
+		]);
+		assert.deepEqual(
+			result.findings.map((f) => f.kind),
+			Array(3).fill("missing-script"),
+		);
+		assert.ok(
+			result.findings.some(
+				(f) => f.evidence[0].pointer === "/hooks/agentStop/0/hooks/0/command",
+			),
+		);
+	}
 });

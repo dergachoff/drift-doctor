@@ -14,9 +14,10 @@
 		{
 			"id": "opencode",
 			"command": "opencode",
-			"versionOutput": "1.18.9",
-			"checkedSurfaces": ["rules", "mcp"],
-			"unsupportedSurfaces": []
+			"versionOutput": "1.19.6",
+			"checkedSurfaces": ["rules", "mcp", "skills-local"],
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["skills-extra", "mcp-extra"]
 		},
 		{
 			"id": "claude-code",
@@ -42,9 +43,10 @@
 		{
 			"id": "omp",
 			"command": "omp",
-			"versionOutput": "omp/17.2.0",
+			"versionOutput": "omp/17.2.15",
 			"checkedSurfaces": ["rules-core", "mcp-native", "skills-native"],
-			"unsupportedSurfaces": []
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["rules-extra"]
 		},
 		{
 			"id": "cursor",
@@ -73,14 +75,15 @@
 		{
 			"id": "vscode",
 			"command": "code",
-			"versionOutput": "1.131.0",
+			"versionOutput": "1.150.0",
 			"checkedSurfaces": [
 				"rules-root-files",
 				"mcp-root-files",
 				"hooks-json",
 				"skills-local"
 			],
-			"unsupportedSurfaces": []
+			"unsupportedSurfaces": [],
+			"unknownSurfaces": ["hooks-host"]
 		},
 		{
 			"id": "gemini-cli",
