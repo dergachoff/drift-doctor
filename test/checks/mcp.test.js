@@ -805,7 +805,7 @@ test("Kimi checks only the last same-name MCP declaration", () => {
 			mcpServers: { shared: { command: "missing-command" } },
 		}),
 		"app/.kimi-code/mcp.json": JSON.stringify({
-			mcpServers: { shared: { command: "/usr/bin/true" } },
+			mcpServers: { shared: { command: process.execPath } },
 		}),
 	});
 	const findings = checkMcp({
@@ -851,8 +851,8 @@ test("Command Code accepts both transport keys and resolves local project slugs"
 	const homeDir = makeTree({
 		".commandcode/mcp.json": JSON.stringify({
 			mcpServers: {
-				transport: { transport: "stdio", command: "/usr/bin/true" },
-				alias: { type: "stdio", command: "/usr/bin/true" },
+				transport: { transport: "stdio", command: process.execPath },
+				alias: { type: "stdio", command: process.execPath },
 			},
 		}),
 	});
@@ -868,11 +868,11 @@ test("Command Code accepts both transport keys and resolves local project slugs"
 	assert.ok(local);
 	assert.deepEqual(
 		configFilePaths(local, "/Users/Ivan/Dev/MyRepo", "/home/ivan"),
-		["/home/ivan/.commandcode/projects/users-ivan-dev-my-repo/mcp.json"],
+		[join("/home/ivan/.commandcode/projects/users-ivan-dev-my-repo/mcp.json")],
 	);
 	assert.deepEqual(
 		configFilePaths(local, "C:\\Users\\Ivan\\MyRepo", "/home/ivan"),
-		["/home/ivan/.commandcode/projects/c-users-ivan-my-repo/mcp.json"],
+		[join("/home/ivan/.commandcode/projects/c-users-ivan-my-repo/mcp.json")],
 	);
 	assert.deepEqual(
 		configFilePaths(local, "/Users/Иван/repo", "/home/ivan"),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import test from "node:test";
 import { resolveCoverage } from "../lib/coverage.js";
 import { loadClis, newerThan } from "../lib/data/clis.js";
@@ -124,10 +124,10 @@ test("macOS desktop metadata detects the current Devin app", () => {
 	assert.equal(coverage.clis[0].status, "checked");
 	assert.equal(coverage.clis[0].command, null);
 	assert.equal(coverage.clis[0].version, "3.6.22");
-	assert.equal(coverage.clis[0].path, `${homeDir}/Applications/Devin.app`);
+	assert.equal(coverage.clis[0].path, join(homeDir, "Applications/Devin.app"));
 	assert.equal(
 		args.at(-1),
-		`${homeDir}/Applications/Devin.app/Contents/Info.plist`,
+		join(homeDir, "Applications/Devin.app/Contents/Info.plist"),
 	);
 });
 
@@ -226,7 +226,7 @@ test("an unreadable desktop version still detects the installed app", () => {
 
 	assert.equal(coverage.clis[0].status, "unknown-version");
 	assert.equal(coverage.clis[0].version, null);
-	assert.equal(coverage.clis[0].path, `${homeDir}/Applications/ZCode.app`);
+	assert.equal(coverage.clis[0].path, join(homeDir, "Applications/ZCode.app"));
 });
 
 test("a newer release than verified is checked and flagged assumed", () => {
@@ -333,7 +333,7 @@ test("orphaned Windsurf state is detected without claiming Desktop is installed"
 	assert.equal(coverage.detected, 1);
 	assert.equal(coverage.checked, 0);
 	assert.equal(devin.status, "state-only");
-	assert.equal(devin.path, `${homeDir}/.codeium/windsurf/installation_id`);
+	assert.equal(devin.path, join(homeDir, ".codeium/windsurf/installation_id"));
 	assert.equal(devin.command, null);
 	assert.deepEqual(devin.checkedSurfaces, []);
 });
@@ -352,7 +352,7 @@ test("a dangling legacy launcher still counts as orphaned harness state", () => 
 	assert.equal(coverage.clis[0].status, "state-only");
 	assert.equal(
 		coverage.clis[0].path,
-		`${homeDir}/.codeium/windsurf/bin/windsurf`,
+		join(homeDir, ".codeium/windsurf/bin/windsurf"),
 	);
 });
 

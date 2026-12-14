@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, sep } from "node:path";
 import test from "node:test";
 import { formatPretty, runReport } from "../lib/report.js";
 import { makeLinks, makeTree } from "./helpers.js";
@@ -742,6 +742,7 @@ test("target bootstrap recognizes Goose YAML extensions", () => {
 		pathEnv: makeTree({ goose: "" }),
 		runVersion: () => " 1.45.0",
 		env: {},
+		platform: "linux",
 		targetId: "goose",
 	});
 	const mcp = report.bootstrap?.surfaces.find(
@@ -1083,12 +1084,13 @@ test("Command Code target exposes checked workflow surfaces and exact unknown bo
 			({ name, state }) => name === "skills" && state === "discovered",
 		),
 	);
-	assert.match(
-		report.bootstrap?.steps.find(
-			({ action, surface, scope }) =>
-				action === "configure" && surface === "rules" && scope === "user",
-		)?.instruction ?? "",
-		new RegExp(`${homeDir}/\\.commandcode/AGENTS\\.md`),
+	assert.ok(
+		report.bootstrap?.steps
+			.find(
+				({ action, surface, scope }) =>
+					action === "configure" && surface === "rules" && scope === "user",
+			)
+			?.instruction.includes(join(homeDir, ".commandcode", "AGENTS.md")),
 	);
 });
 
@@ -1717,9 +1719,9 @@ test("pretty collapses paths, repeats no state words, defaults to no ANSI", () =
 		env: {},
 	});
 	const out = formatPretty(report, { homeDir });
-	assert.match(out, /~\/\.claude\/CLAUDE\.md/);
-	assert.match(out, /\.\/AGENTS\.md/);
-	assert.ok(!out.includes(`${homeDir}/`));
+	assert.ok(out.includes(join("~", ".claude", "CLAUDE.md")));
+	assert.ok(out.includes(`.${sep}AGENTS.md`));
+	assert.ok(!out.includes(homeDir));
 	assert.ok(!out.includes("— loads"));
 	assert.ok(!out.includes("\x1b["));
 });

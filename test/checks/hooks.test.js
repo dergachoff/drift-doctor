@@ -701,7 +701,7 @@ test("Goose discovers plugin hooks and resolves commands from the plugin root", 
 				NotAGooseEvent: [],
 			},
 		}),
-		".agents/plugins/guard/scripts/check.sh": "#!/bin/sh\nexit 0\n",
+		".agents/plugins/guard/scripts/check.sh": "exit 0\n",
 	});
 	chmodSync(join(cwd, ".agents/plugins/guard/scripts/check.sh"), 0o755);
 
@@ -756,9 +756,7 @@ test("Command Code checks its strict settings hook events", () => {
 	const cwd = makeTree({
 		".commandcode/settings.local.json": JSON.stringify({
 			hooks: {
-				SessionStart: [
-					{ hooks: [{ type: "command", command: "/usr/bin/true" }] },
-				],
+				SessionStart: [{ hooks: [{ type: "command", command: "node" }] }],
 			},
 		}),
 	});
@@ -766,7 +764,7 @@ test("Command Code checks its strict settings hook events", () => {
 		cwd,
 		homeDir: EMPTY_HOME,
 		clis: loadClis().filter((cli) => cli.id === "command-code"),
-		pathEnv: EMPTY_PATH,
+		pathEnv: makeTree({ node: "" }),
 	});
 
 	assert.deepEqual(findings, []);

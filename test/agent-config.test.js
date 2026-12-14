@@ -464,7 +464,9 @@ test("platform-specific Goose locations select Windows or XDG paths", () => {
 	}).clis[0];
 
 	assert.ok(
-		windows.mcp?.some((location) => location.path.includes("AppData/Roaming")),
+		windows.mcp?.some((location) =>
+			location.path.includes(join("AppData", "Roaming")),
+		),
 	);
 	assert.ok(
 		!windows.mcp?.some(
@@ -477,15 +479,19 @@ test("platform-specific Goose locations select Windows or XDG paths", () => {
 		),
 	);
 	assert.ok(
-		!linux.mcp?.some((location) => location.path.includes("AppData/Roaming")),
+		!linux.mcp?.some((location) =>
+			location.path.includes(join("AppData", "Roaming")),
+		),
 	);
 	assert.ok(
-		windows.rules.some((rule) => rule.baseDir?.includes("AppData/Roaming")),
+		windows.rules.some((rule) =>
+			rule.baseDir?.includes(join("AppData", "Roaming")),
+		),
 	);
 	assert.ok(!windows.rules.some((rule) => rule.baseDir === "~/.config/goose"));
 	assert.ok(
 		windows.skills?.locations.some((location) =>
-			location.path.includes("AppData/Roaming"),
+			location.path.includes(join("AppData", "Roaming")),
 		),
 	);
 	assert.ok(
@@ -496,7 +502,8 @@ test("platform-specific Goose locations select Windows or XDG paths", () => {
 	assert.ok(
 		redirected.mcp?.some(
 			(location) =>
-				location.path === "/redirected/appdata/Block/goose/config/config.yaml",
+				location.path ===
+				join("/redirected/appdata", "Block/goose/config/config.yaml"),
 		),
 	);
 });
